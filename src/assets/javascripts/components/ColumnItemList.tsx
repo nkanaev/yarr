@@ -7,7 +7,7 @@ import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
 import type { AppItemList } from "../models/itemlist";
-import type { Feed, Folder } from "../api-types";
+import type { Feed, Folder, Item } from "../api-types";
 import Drag from "./Drag";
 import Icon from "./Icon";
 import Tooltip from "./Tooltip";
@@ -22,6 +22,41 @@ interface ColumnItemListProps {
   itemList: AppItemList;
   itemSelected: Signal<number | null>;
   onMarkAllRead: () => void;
+}
+
+interface RowProps {
+  item: Item;
+  selected: boolean;
+  feedTitle?: string;
+  language: string;
+  onSelect: (id: number) => void;
+}
+
+function Row({ item, selected, feedTitle, language, onSelect }: RowProps) {
+  const { t } = useI18n();
+
+  return (
+    <div
+      className="c-listitem d-flex flex-column user-select-none"
+      role="radio"
+      aria-checked={selected}
+      onClick={() => onSelect(item.id)}>
+      <div
+        style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
+        className="d-flex align-items-center">
+        <Icon
+          small
+          name={item.status === "starred" ? "star-full" : "circle-full"}
+          className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
+        />
+        <small className="flex-fill text-truncate me-1">{feedTitle}</small>
+        <small className="flex-shrink-0">
+          <RelativeTime val={item.date} locale={language} />
+        </small>
+      </div>
+      <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
+    </div>
+  );
 }
 
 export default function ColumnItemList({
@@ -282,29 +317,14 @@ export default function ColumnItemList({
         ref={itemListRef}
         className="d-flex flex-column p-2 overflow-auto border-top flex-grow-1 gap-1">
         {itemList.items.value.map(item => (
-          <div
+          <Row
             key={item.id}
-            className="c-listitem d-flex flex-column user-select-none"
-            role="radio"
-            aria-checked={itemSelected.value === item.id}
-            onClick={() => (itemSelected.value = item.id)}>
-            <div
-              style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
-              className="d-flex align-items-center">
-              <Icon
-                small
-                name={item.status === "starred" ? "star-full" : "circle-full"}
-                className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
-              />
-              <small className="flex-fill text-truncate me-1">
-                {(registry.feedsById.value[item.feed_id] || {}).title}
-              </small>
-              <small className="flex-shrink-0">
-                <RelativeTime val={item.date} locale={settings.values.language.value} />
-              </small>
-            </div>
-            <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
-          </div>
+            item={item}
+            selected={itemSelected.value === item.id}
+            feedTitle={registry.feedsById.value[item.feed_id]?.title}
+            language={settings.values.language.value}
+            onSelect={id => (itemSelected.value = id)}
+          />
         ))}
         {(itemList.hasMore.value || itemList.loading.value) && (
           <div
