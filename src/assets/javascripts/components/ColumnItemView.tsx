@@ -88,6 +88,8 @@ export default function ColumnItemView({
     };
   }, [handleRef, toggleReadability]);
 
+  if (settings.values.layout.value === "2column") return null;
+
   if (!item)
     return (
       <div id="col-item" className="vh-100 d-flex flex-column w-100" style={{ minWidth: 0 }} />

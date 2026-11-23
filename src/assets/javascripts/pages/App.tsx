@@ -201,11 +201,12 @@ export default function App() {
   const items = itemList.items.value;
   const canPrev = Boolean(items.length && itemSelected.value !== items[0].id);
   const canNext = Boolean(items.length && itemSelected.value !== items[items.length - 1].id);
+  const isTwoColumn = settings.values.layout.value === "2column";
 
   return (
     <div
       className={`d-flex ${settings.values.feed.value !== null ? "feed-selected" : ""} ${
-        itemSelected.value !== null ? "item-selected" : ""
+        !isTwoColumn && itemSelected.value !== null ? "item-selected" : ""
       }`}>
       <ColumnFeedList
         settings={settings}

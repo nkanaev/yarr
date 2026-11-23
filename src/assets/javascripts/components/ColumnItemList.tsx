@@ -57,6 +57,8 @@ export default function ColumnItemList({
     settings.update({ item_list_width: Math.min(Math.max(200, w), 700) });
   };
 
+  const isTwoColumn = settings.values.layout.value === "2column";
+
   const itemListRef = useRef<HTMLDivElement>(null);
   const spinnerRef = useRef<HTMLDivElement>(null);
 
@@ -183,9 +185,13 @@ export default function ColumnItemList({
   return (
     <div
       id="col-item-list"
-      className="vh-100 position-relative d-flex flex-column border-end flex-shrink-0"
-      style={{ width: `${settings.values.item_list_width.value}px` }}>
-      <Drag width={settings.values.item_list_width.value} onResize={resizeItemList} />
+      className={`vh-100 position-relative d-flex flex-column border-end ${
+        isTwoColumn ? "flex-grow-1" : "flex-shrink-0"
+      }`}
+      style={isTwoColumn ? undefined : { width: `${settings.values.item_list_width.value}px` }}>
+      {!isTwoColumn && (
+        <Drag width={settings.values.item_list_width.value} onResize={resizeItemList} />
+      )}
       <div className="px-2 py-1 d-flex gap-1 align-items-center">
         <Tooltip label={t("show_feeds")} className="d-md-none">
           <button
