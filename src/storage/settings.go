@@ -14,6 +14,7 @@ func settingsDefaults() map[string]interface{} {
 		"sort_newest_first":   true,
 		"theme_name":          "auto",
 		"theme_font":          "serif",
+		"theme_font_outpost":  "",
 		"theme_size":          1.2,
 		"theme_accent":        "blue",
 		"theme_density":       "comfortable",

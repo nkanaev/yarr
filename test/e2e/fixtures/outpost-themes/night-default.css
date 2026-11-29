@@ -1,0 +1,26 @@
+/* Outpost theme "night", mode dark. outpost-service-spec.md §18. */
+:root {
+  color-scheme: dark;
+  --op-bg: #141a21;
+  --op-surface: #1a222a;
+  --op-surface-raised: #222c36;
+  --op-rule: #26313b;
+  --op-text: #f3f1e9;
+  --op-text-press: #d9d6cc;
+  --op-text-dim: #a3abb1;
+  --op-field-edge: #6f7c87;
+  --op-accent: #79a59d;
+  --op-on-accent: #141a21;
+  --op-focus: #f1c191;
+  --op-focus-core: #fff3df;
+  --op-danger: #d9583b;
+  --op-danger-plate: #b8402a;
+  --op-on-danger: #f3f1e9;
+  --op-danger-ink: #f29a85;
+  --op-ok: #79a59d;
+  --op-warn: #e3b35c;
+  --op-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --op-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --op-radius: 6px;
+  --op-radius-pill: 999px;
+}

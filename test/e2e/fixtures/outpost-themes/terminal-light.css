@@ -1,0 +1,26 @@
+/* Outpost theme "terminal", mode light. outpost-service-spec.md §18. */
+:root {
+  color-scheme: light;
+  --op-bg: #f7f6ee;
+  --op-surface: #efeee3;
+  --op-surface-raised: #e6e4d6;
+  --op-rule: #d6d3c1;
+  --op-text: #1d2a1c;
+  --op-text-press: #33452f;
+  --op-text-dim: #52644f;
+  --op-field-edge: #75846f;
+  --op-accent: #2a7326;
+  --op-on-accent: #ffffff;
+  --op-focus: #9a5c08;
+  --op-focus-core: #ffe0a6;
+  --op-danger: #c0352b;
+  --op-danger-plate: #a92e25;
+  --op-on-danger: #ffffff;
+  --op-danger-ink: #a92e25;
+  --op-ok: #2a7326;
+  --op-warn: #855600;
+  --op-font-sans: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --op-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --op-radius: 0px;
+  --op-radius-pill: 0px;
+}

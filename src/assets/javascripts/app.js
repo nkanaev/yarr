@@ -211,12 +211,21 @@ function systemTheme() {
 
 // The scheme Outpost's /.outpost/theme.css resolved to, or '' when its tokens
 // aren't there: the gateway is off, or this is the offline shell. It sets
-// color-scheme on :root beside them, light or dark, following the device
-// itself when the operator's mode is auto.
+// color-scheme on :root beside them. One keyword is the rendition in force;
+// two ("light dark", the operator's mode is auto) say only that the theme
+// follows the device, so the device decides, as the theme's own media query
+// did when it picked the tokens. index.html repeats this pre-paint.
 function outpostTheme() {
   var root = getComputedStyle(document.documentElement)
   if (!root.getPropertyValue('--op-bg').trim()) return ''
-  return root.colorScheme === 'dark' ? 'dark' : 'light'
+  var scheme = root.colorScheme.trim().split(/\s+/)
+  if (scheme.length === 1 && (scheme[0] === 'dark' || scheme[0] === 'light')) return scheme[0]
+  return systemTheme()
+}
+
+// Whether Outpost's theme is being served to this page at all.
+function outpostServed() {
+  return !!getComputedStyle(document.documentElement).getPropertyValue('--op-bg').trim()
 }
 
 // Resolve a preference to a concrete theme (auto -> the OS theme; outpost ->
@@ -232,7 +241,7 @@ function resolveTheme(pref) {
 function applyTheme(pref) {
   var resolved = resolveTheme(pref)
   document.body.classList.value = 'theme-' + resolved
-  if (pref === 'outpost' && outpostTheme()) document.body.setAttribute('data-outpost', '')
+  if (pref === 'outpost' && outpostServed()) document.body.setAttribute('data-outpost', '')
   else document.body.removeAttribute('data-outpost')
   return resolved
 }
@@ -736,6 +745,10 @@ function rootComponent() { return {
         // 'auto' follows the OS; legacy night -> dark, sepia -> light
         'name': normalizeThemePref(s.theme_name),
         'font': s.theme_font,
+        // the reading font under the Outpost theme, kept apart so the
+        // theme's own face is the default there ('' is sans, which the theme
+        // sets) and yarr's own themes keep theme_font
+        'fontOutpost': s.theme_font_outpost || '',
         'size': clampThemeSize(s.theme_size),
         'accent': s.theme_accent || 'blue',
         'density': s.theme_density || 'comfortable',
@@ -748,6 +761,9 @@ function rootComponent() { return {
       'refreshRate': s.refresh_rate,
       'authenticated': app.authenticated,
       'gateway': !!app.gateway,
+      // whether Outpost's theme reached this page (stylesheets load before
+      // this script runs, so it is settled by now)
+      'outpostServed': outpostServed(),
       'version': app.version || '',
       'feed_errors': {},
 
@@ -1093,9 +1109,18 @@ function rootComponent() { return {
       if (!m) return 0
       return this.unreadCountForFeeds(m.feed ? [m.feed] : this.folderFeeds(m.folder))
     },
+    // The Outpost theme is on: chosen, and its tokens are served.
+    outpostActive: function() {
+      return this.theme.name === 'outpost' && this.outpostServed
+    },
+    // the reader's chosen font: under the Outpost theme its own setting,
+    // which defaults to the theme's face
+    readingFont: function() {
+      return this.outpostActive ? this.theme.fontOutpost : this.theme.font
+    },
     // the reader's chosen font, shared by the open slip and the triage card
     readingFontClass: function() {
-      return {'font-serif': this.theme.font == 'serif', 'font-monospace': this.theme.font == 'monospace'}
+      return {'font-serif': this.readingFont == 'serif', 'font-monospace': this.readingFont == 'monospace'}
     },
     cardExcerpt: function() {
       if (!this.currentCard || !this.currentCard.content) return ''
@@ -1228,6 +1253,7 @@ function rootComponent() { return {
         api.settings.update({
           theme_name: theme.name,
           theme_font: theme.font,
+          theme_font_outpost: theme.fontOutpost,
           theme_size: theme.size,
           theme_accent: theme.accent,
           theme_density: theme.density,
@@ -1437,6 +1463,10 @@ function rootComponent() { return {
     },
   },
   methods: {
+    setReadingFont: function(font) {
+      if (this.outpostActive) this.theme.fontOutpost = font
+      else this.theme.font = font
+    },
     updateMetaTheme: function(theme) {
       // under the Outpost theme the chrome matches its ground
       var outpost = document.body.hasAttribute('data-outpost') &&
@@ -1592,7 +1622,7 @@ function rootComponent() { return {
         {group: 'App', label: 'Theme: Light',               enabled: this.theme.name !== 'light', run: function() { vm.theme.name = 'light' }},
         {group: 'App', label: 'Theme: Dark',                enabled: this.theme.name !== 'dark', run: function() { vm.theme.name = 'dark' }},
         {group: 'App', label: 'Theme: Auto (system)',       enabled: this.theme.name !== 'auto', run: function() { vm.theme.name = 'auto' }},
-        {group: 'App', label: 'Theme: Outpost',             enabled: this.gateway && this.theme.name !== 'outpost', run: function() { vm.theme.name = 'outpost' }},
+        {group: 'App', label: 'Theme: Outpost (match portal)', enabled: this.gateway && this.outpostServed && this.theme.name !== 'outpost', run: function() { vm.theme.name = 'outpost' }},
         {group: 'App', label: 'Settings',                   run: function() { vm.showSettings('settings') }},
         {group: 'App', label: 'Feed health',                run: function() { vm.showFeedHealth() }},
         {group: 'App', label: 'Keyboard shortcuts',         hint: '?', run: S.showShortcuts},

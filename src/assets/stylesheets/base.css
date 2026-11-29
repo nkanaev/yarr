@@ -53,10 +53,10 @@ kbd {
   line-height: 1.5;
   color: inherit;
   background-clip: padding-box;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--field-edge, var(--border-strong));
+  border-radius: var(--field-radius, var(--radius));
 }
-.form-control-sm { padding: .25rem .5rem; font-size: .875rem; border-radius: var(--radius); }
+.form-control-sm { padding: .25rem .5rem; font-size: .875rem; border-radius: var(--field-radius, var(--radius)); }
 .form-group { margin-bottom: 1rem; }
 
 /* ── dropdown (driven by the Vue `dropdown` component) ── */

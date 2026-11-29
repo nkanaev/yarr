@@ -1,0 +1,53 @@
+/* Outpost theme "paper", mode auto. outpost-service-spec.md §18. */
+:root {
+  color-scheme: light dark;
+  --op-bg: #ffffff;
+  --op-surface: #f6f7f9;
+  --op-surface-raised: #eef0f3;
+  --op-rule: #e3e6ea;
+  --op-text: #1d2127;
+  --op-text-press: #3a414b;
+  --op-text-dim: #5f6873;
+  --op-field-edge: #858d97;
+  --op-accent: #2a64cf;
+  --op-on-accent: #ffffff;
+  --op-focus: #b5760a;
+  --op-focus-core: #fff1cc;
+  --op-danger: #d6453a;
+  --op-danger-plate: #b9352b;
+  --op-on-danger: #ffffff;
+  --op-danger-ink: #b0302a;
+  --op-ok: #2c8a57;
+  --op-warn: #94650a;
+  --op-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --op-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --op-radius: 10px;
+  --op-radius-pill: 999px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --op-bg: #1c1e22;
+    --op-surface: #23262b;
+    --op-surface-raised: #2b2f35;
+    --op-rule: #33373e;
+    --op-text: #eef0f3;
+    --op-text-press: #cfd3d9;
+    --op-text-dim: #9aa2ad;
+    --op-field-edge: #6e7681;
+    --op-accent: #6b9df2;
+    --op-on-accent: #0d1420;
+    --op-focus: #f2b53a;
+    --op-focus-core: #fff4d6;
+    --op-danger: #e5554a;
+    --op-danger-plate: #b8352b;
+    --op-on-danger: #ffffff;
+    --op-danger-ink: #f39188;
+    --op-ok: #4fb37a;
+    --op-warn: #e0a83a;
+    --op-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --op-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --op-radius: 10px;
+    --op-radius-pill: 999px;
+  }
+}

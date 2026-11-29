@@ -41,11 +41,15 @@
             var pref = document.body.getAttribute('data-theme-pref')
             var root = getComputedStyle(document.documentElement)
             var outpost = pref === 'outpost' && root.getPropertyValue('--op-bg').trim()
+            var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
             if (outpost) {
-                document.body.className = 'theme-' + (root.colorScheme === 'dark' ? 'dark' : 'light')
+                // one keyword is the rendition in force; "light dark" (auto)
+                // leaves it to the device
+                var scheme = root.colorScheme.trim().split(/\s+/)
+                if (scheme.length === 1 && (scheme[0] === 'dark' || scheme[0] === 'light')) dark = scheme[0] === 'dark'
+                document.body.className = 'theme-' + (dark ? 'dark' : 'light')
                 document.body.setAttribute('data-outpost', '')
             } else if (pref === 'auto' || pref === 'outpost') {
-                var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
                 document.body.className = 'theme-' + (dark ? 'dark' : 'light')
             }
             // sync the browser-chrome color to the resolved theme before paint so
@@ -583,9 +587,9 @@
                         <span class="icon">{% inline "typography.svg" %}</span>
                     </template>
 
-                    <button class="dropdown-item" :class="{active: !theme.font}" @click.stop="theme.font = ''">sans-serif</button>
-                    <button class="dropdown-item font-serif" :class="{active: theme.font == 'serif'}" @click.stop="theme.font = 'serif'">serif</button>
-                    <button class="dropdown-item font-monospace" :class="{active: theme.font == 'monospace'}" @click.stop="theme.font = 'monospace'">monospace</button>
+                    <button class="dropdown-item" :class="{active: !readingFont}" @click.stop="setReadingFont('')">sans-serif</button>
+                    <button class="dropdown-item font-serif" :class="{active: readingFont == 'serif'}" @click.stop="setReadingFont('serif')">serif</button>
+                    <button class="dropdown-item font-monospace" :class="{active: readingFont == 'monospace'}" @click.stop="setReadingFont('monospace')">monospace</button>
 
                     <div class="d-flex text-center">
                         <button class="dropdown-item" style="font-size: 0.8rem" @click.stop="incrFont(-1)" aria-label="Smaller text" title="Smaller text">A</button>
@@ -821,13 +825,17 @@
                     <div class="settings-section">
                         <span class="settings-label" id="set-theme">Theme</span>
                         <div class="segmented" role="group" aria-labelledby="set-theme">
-                            <button :aria-label="t" :aria-pressed="(theme.name == t) ? 'true' : 'false'" :class="{active: theme.name == t}" @click.stop="theme.name = t" v-for="t in themeChoices">{{ t[0].toUpperCase() + t.slice(1) }}</button>
+                            <button :aria-label="t" :aria-pressed="(theme.name == t) ? 'true' : 'false'" :class="{active: theme.name == t}" @click.stop="theme.name = t" v-for="t in themeChoices"
+                                    :disabled="t == 'outpost' && !outpostServed && theme.name != 'outpost'" :aria-describedby="(t == 'outpost' && (outpostActive || !outpostServed)) ? 'set-theme-note' : null">{{ t[0].toUpperCase() + t.slice(1) }}</button>
                         </div>
+                        <p class="settings-note" id="set-theme-note" v-if="outpostActive">Matches your Outpost; colours come from its theme.</p>
+                        <p class="settings-note" id="set-theme-note" v-else-if="themeChoices.includes('outpost') && !outpostServed">Outpost’s theme isn’t reaching this page, so yarr’s own colours show.</p>
                     </div>
-                    <!-- the Outpost theme brings its own accent -->
-                    <div class="settings-section" v-if="theme.name != 'outpost'">
+                    <div class="settings-section">
                         <span class="settings-label" id="set-filing-colour">Filing colour</span>
-                        <div class="accent-swatches" role="group" aria-labelledby="set-filing-colour">
+                        <!-- the Outpost theme brings its own accent -->
+                        <p class="settings-note" v-if="outpostActive">Set by the Outpost theme. Choose Auto, Light or Dark to pick your own.</p>
+                        <div class="accent-swatches" role="group" aria-labelledby="set-filing-colour" v-else>
                             <button class="accent-swatch" :class="'swatch-'+a" :aria-label="a" :aria-pressed="(theme.accent == a) ? 'true' : 'false'" @click.stop="theme.accent = a" v-for="a in ['blue','teal','green','violet','rose','amber','slate']">
                                 <span class="accent-check" v-if="theme.accent == a">{% inline "check.svg" %}</span>
                             </button>
