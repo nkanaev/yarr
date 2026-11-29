@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>yarr!</title>
     <link rel="preload" href="./static/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+    {% if .gateway %}<link rel="stylesheet" href="/.outpost/theme.css">{% end %}
     <link rel="stylesheet" href="./static/stylesheets/base.css">
     <link rel="stylesheet" href="./static/stylesheets/app.css">
     <link rel="icon" href="./static/graphicarts/favicon.svg" type="image/svg+xml">
@@ -34,15 +35,23 @@
     <script>
         // First-run default: when no explicit theme is chosen ("auto"), follow
         // the OS. Runs before #app paints (which is v-cloak-hidden) to avoid a flash.
+        // The Outpost theme takes the scheme its own stylesheet resolved to,
+        // and only when that stylesheet is there (app.js applyTheme).
         (function () {
-            if (document.body.getAttribute('data-theme-pref') === 'auto') {
+            var pref = document.body.getAttribute('data-theme-pref')
+            var root = getComputedStyle(document.documentElement)
+            var outpost = pref === 'outpost' && root.getPropertyValue('--op-bg').trim()
+            if (outpost) {
+                document.body.className = 'theme-' + (root.colorScheme === 'dark' ? 'dark' : 'light')
+                document.body.setAttribute('data-outpost', '')
+            } else if (pref === 'auto' || pref === 'outpost') {
                 var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
                 document.body.className = 'theme-' + (dark ? 'dark' : 'light')
             }
             // sync the browser-chrome color to the resolved theme before paint so
             // dark users don't get a white bar until Vue mounts (updateMetaTheme).
             var m = document.querySelector('meta[name=theme-color]')
-            if (m) m.content = document.body.className.indexOf('theme-dark') !== -1 ? '#141618' : '#F6F7F5'
+            if (m) m.content = outpost || (document.body.className.indexOf('theme-dark') !== -1 ? '#141618' : '#F6F7F5')
         })()
     </script>
     <!-- #app is the Vue mount container; Vue 3 ignores :class here, so the
@@ -812,10 +821,11 @@
                     <div class="settings-section">
                         <span class="settings-label" id="set-theme">Theme</span>
                         <div class="segmented" role="group" aria-labelledby="set-theme">
-                            <button :aria-label="t" :aria-pressed="(theme.name == t) ? 'true' : 'false'" :class="{active: theme.name == t}" @click.stop="theme.name = t" v-for="t in ['auto', 'light', 'dark']">{{ t[0].toUpperCase() + t.slice(1) }}</button>
+                            <button :aria-label="t" :aria-pressed="(theme.name == t) ? 'true' : 'false'" :class="{active: theme.name == t}" @click.stop="theme.name = t" v-for="t in themeChoices">{{ t[0].toUpperCase() + t.slice(1) }}</button>
                         </div>
                     </div>
-                    <div class="settings-section">
+                    <!-- the Outpost theme brings its own accent -->
+                    <div class="settings-section" v-if="theme.name != 'outpost'">
                         <span class="settings-label" id="set-filing-colour">Filing colour</span>
                         <div class="accent-swatches" role="group" aria-labelledby="set-filing-colour">
                             <button class="accent-swatch" :class="'swatch-'+a" :aria-label="a" :aria-pressed="(theme.accent == a) ? 'true' : 'false'" @click.stop="theme.accent = a" v-for="a in ['blue','teal','green','violet','rose','amber','slate']">
