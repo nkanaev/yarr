@@ -19,6 +19,7 @@ import (
 	"github.com/nkanaev/yarr/src/content/readability"
 	"github.com/nkanaev/yarr/src/content/sanitizer"
 	"github.com/nkanaev/yarr/src/content/silo"
+	"github.com/nkanaev/yarr/src/redact"
 	"github.com/nkanaev/yarr/src/server/auth"
 	"github.com/nkanaev/yarr/src/server/gzip"
 	"github.com/nkanaev/yarr/src/server/opml"
@@ -384,7 +385,7 @@ func (s *Server) handleFeedList(c *router.Context) {
 		result, err := worker.DiscoverFeed(form.Url)
 		switch {
 		case err != nil:
-			log.Printf("Faild to discover feed for %s: %s", form.Url, err)
+			log.Printf("Faild to discover feed for %s: %s", redact.URL(form.Url), redact.Err(err))
 			c.JSON(http.StatusOK, map[string]string{"status": "notfound"})
 		case len(result.Sources) > 0:
 			c.JSON(http.StatusOK, map[string]interface{}{"status": "multiple", "choice": result.Sources})
@@ -602,7 +603,7 @@ func (s *Server) handleItemInstapaper(c *router.Context) {
 		if errors.Is(err, errInstapaperNotConfigured) {
 			status = http.StatusBadRequest
 		} else {
-			log.Print(err)
+			log.Print(redact.Err(err))
 		}
 		c.JSON(status, map[string]string{"error": instapaperMessage(err)})
 		return
@@ -722,13 +723,13 @@ func (s *Server) handlePageCrawl(c *router.Context) {
 		return
 	}
 	if isInternalFromURL(url) {
-		log.Printf("attempt to access internal IP %s from %s", url, c.Req.RemoteAddr)
+		log.Printf("attempt to access internal IP %s from %s", redact.URL(url), c.Req.RemoteAddr)
 		return
 	}
 
 	body, err := worker.GetBody(url)
 	if err != nil {
-		log.Print(err)
+		log.Print(redact.Err(err))
 		c.Out.WriteHeader(http.StatusBadRequest)
 		return
 	}
