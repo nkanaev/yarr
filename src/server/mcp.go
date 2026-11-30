@@ -297,6 +297,9 @@ var mcpTools = []toolDef{
 	}, "folder_id")},
 	{"refresh_feeds", "Trigger a background refresh of all feeds now.", obj(nil)},
 	{"list_feed_errors", "List feeds that failed to fetch, with their error messages.", obj(nil)},
+	{"feed_health", "Find feeds worth fixing or dropping: Broken (failing to fetch), Quiet (nothing new in 90 days), and Skipped (10+ articles read, none opened, starred or saved). Same report as Settings → Feed health. Suggest; let the user decide before calling unsubscribe.", obj(map[string]interface{}{
+		"days": map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 90, "default": 60, "description": "how far back to count articles read and opened"},
+	})},
 }
 
 func textResult(text string, isError bool) map[string]interface{} {
@@ -355,6 +358,8 @@ func (s *Server) mcpToolsCall(id, params json.RawMessage) rpcResponse {
 		result = s.toolRefreshFeeds()
 	case "list_feed_errors":
 		result = s.toolListFeedErrors()
+	case "feed_health":
+		result = s.toolFeedHealth(call.Arguments)
 	default:
 		return rpcErr(id, -32602, "unknown tool: "+call.Name)
 	}

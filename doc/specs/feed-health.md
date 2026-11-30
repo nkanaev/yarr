@@ -37,6 +37,9 @@ noise in one click per feed.
 - **Phase 3, MCP.** A `feed_health` tool, so Claude Code or Desktop can prune
   conversationally ("which feeds do I never read?"), with unsubscribe going
   through the existing management tools.
+  It reports the same groups, thresholds and two-week hold as the view
+  (`src/server/mcp_health.go` mirrors `feedHealthReport` in `app.js`), as
+  text with each feed's id, so `unsubscribe` can act on it.
 
 ## 5. What counts as opened
 Desk triage opens every article that `j`/`k` pass, and opening marks it read,
