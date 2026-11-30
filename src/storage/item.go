@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"log/slog"
 	"sort"
 	"strings"
 	"time"
@@ -129,7 +130,7 @@ func (s *Storage) CreateItems(items []Item) bool {
 
 	tx, err := s.db.Begin()
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return false
 	}
 
@@ -160,16 +161,16 @@ func (s *Storage) CreateItems(items []Item) bool {
 			now, status,
 		)
 		if err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			if err = tx.Rollback(); err != nil {
-				log.Print(err)
+				slog.Error(err.Error())
 				return false
 			}
 			return false
 		}
 	}
 	if err = tx.Commit(); err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return false
 	}
 	return true
@@ -253,7 +254,7 @@ func (s *Storage) CountItems(filter ItemFilter) int {
 		`, predicate)
 	err := s.db.QueryRow(query, args...).Scan(&count)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return 0
 	}
 	return count
@@ -289,7 +290,7 @@ func (s *Storage) ListItems(filter ItemFilter, limit int, newestFirst bool, with
 		`, selectCols, predicate, order, limit)
 	rows, err := s.db.Query(query, args...)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return result
 	}
 	for rows.Next() {
@@ -300,7 +301,7 @@ func (s *Storage) ListItems(filter ItemFilter, limit int, newestFirst bool, with
 			&x.Status, &x.MediaLinks, &x.InstapaperSaved, &x.Content,
 		)
 		if err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			return result
 		}
 		result = append(result, x)
@@ -321,7 +322,7 @@ func (s *Storage) GetItem(id int64) *Item {
 		&i.Date, &i.Status, &i.MediaLinks, &i.InstapaperSaved,
 	)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return nil
 	}
 	return i
@@ -353,7 +354,7 @@ func (s *Storage) MarkItemsRead(filter MarkFilter) bool {
 		`, READ, predicate, STARRED)
 	_, err := s.db.Exec(query, args...)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 	}
 	return err == nil
 }
@@ -375,7 +376,7 @@ func (s *Storage) FeedStats() []FeedStat {
 		group by feed_id
 	`, UNREAD, STARRED))
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return result
 	}
 	for rows.Next() {
@@ -393,7 +394,7 @@ func (s *Storage) SyncSearch() {
 		where search_rowid is null;
 	`)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return
 	}
 
@@ -410,7 +411,7 @@ func (s *Storage) SyncSearch() {
 			item.Title, htmlutil.ExtractText(item.Content),
 		)
 		if err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			return
 		}
 		if numrows, err := result.RowsAffected(); err == nil && numrows == 1 {
@@ -449,7 +450,7 @@ func (s *Storage) DeleteOldItems() {
 		group by i.feed_id
 	`, itemsKeepSize, STARRED)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return
 	}
 
@@ -477,12 +478,12 @@ func (s *Storage) DeleteOldItems() {
 			time.Now().UTC().Add(-time.Hour*time.Duration(24*itemsKeepDays)),
 		)
 		if err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			return
 		}
 		numDeleted, err := result.RowsAffected()
 		if err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			return
 		}
 		if numDeleted > 0 {

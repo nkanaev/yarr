@@ -2,7 +2,7 @@ package storage
 
 import (
 	"database/sql"
-	"log"
+	"log/slog"
 )
 
 type Feed struct {
@@ -18,7 +18,7 @@ type Feed struct {
 
 func (s *Storage) CreateFeed(title, description, link, feedLink string, folderId *int64) *Feed {
 	if !safeFeedLink(feedLink) {
-		log.Printf("refusing feed with unsafe link %q", feedLink)
+		slog.Warn("refusing feed with unsafe link", "link", feedLink)
 		return nil
 	}
 	link = safeLink(link)
@@ -37,7 +37,7 @@ func (s *Storage) CreateFeed(title, description, link, feedLink string, folderId
 	var id int64
 	err := row.Scan(&id)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return nil
 	}
 	return &Feed{
@@ -53,13 +53,13 @@ func (s *Storage) CreateFeed(title, description, link, feedLink string, folderId
 func (s *Storage) DeleteFeed(feedId int64) bool {
 	result, err := s.db.Exec(`delete from feeds where id = ?`, feedId)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return false
 	}
 	nrows, err := result.RowsAffected()
 	if err != nil {
 		if err != sql.ErrNoRows {
-			log.Print(err)
+			slog.Error(err.Error())
 		}
 		return false
 	}
@@ -98,7 +98,7 @@ func (s *Storage) ListFeeds() []Feed {
 		order by title collate nocase
 	`)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return result
 	}
 	for rows.Next() {
@@ -113,7 +113,7 @@ func (s *Storage) ListFeeds() []Feed {
 			&f.HasIcon,
 		)
 		if err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			return result
 		}
 		result = append(result, f)
@@ -129,7 +129,7 @@ func (s *Storage) ListFeedsMissingIcons() []Feed {
 		where icon is null
 	`)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return result
 	}
 	for rows.Next() {
@@ -143,7 +143,7 @@ func (s *Storage) ListFeedsMissingIcons() []Feed {
 			&f.FeedLink,
 		)
 		if err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			return result
 		}
 		result = append(result, f)
@@ -164,7 +164,7 @@ func (s *Storage) GetFeed(id int64) *Feed {
 	)
 	if err != nil {
 		if err != sql.ErrNoRows {
-			log.Print(err)
+			slog.Error(err.Error())
 		}
 		return nil
 	}
@@ -173,7 +173,7 @@ func (s *Storage) GetFeed(id int64) *Feed {
 
 func (s *Storage) ResetFeedErrors() {
 	if _, err := s.db.Exec(`delete from feed_errors`); err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 	}
 }
 
@@ -185,7 +185,7 @@ func (s *Storage) SetFeedError(feedID int64, lastError error) {
 		feedID, lastError.Error(),
 	)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 	}
 }
 
@@ -194,7 +194,7 @@ func (s *Storage) GetFeedErrors() map[int64]string {
 
 	rows, err := s.db.Query(`select feed_id, error from feed_errors`)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return errors
 	}
 
@@ -202,7 +202,7 @@ func (s *Storage) GetFeedErrors() map[int64]string {
 		var id int64
 		var error string
 		if err = rows.Scan(&id, &error); err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 		}
 		errors[id] = error
 	}
@@ -217,6 +217,6 @@ func (s *Storage) SetFeedSize(feedId int64, size int) {
 		feedId, size,
 	)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 	}
 }

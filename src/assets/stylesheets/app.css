@@ -242,10 +242,13 @@ body {
    theme's accent; focus, focused fields and the text selection take
    --op-focus, and only those (one lamp). Errors take --op-danger-ink and
    nothing else is red. --op-field-edge rims the text fields only; other
-   outlines sit between it and the hairline. Not mapped, on purpose: the
-   Instapaper orange (a brand), the offline strip (amber under white, and
-   the theme has no warning plate), the toast and scrim (always dark, their
-   contrast is measured against yarr's values). The selector outranks
+   outlines sit between it and the hairline. The offline strip is --op-warn
+   under --op-bg. Below the block, through these roles: the key caps are a
+   raised control, the Instapaper pill takes the accent (a brand is no
+   reason to leave the tokens), and the sync chip's focus is the theme's.
+   Not mapped, on purpose: the toast and scrim (always dark, their contrast
+   is measured against yarr's values; --op-focus still clears 3:1 on the
+   chip in every preset). The selector outranks
    .theme-dark[data-accent] so the theme's accent beats the filing colour. */
 body:is(.theme-light, .theme-dark)[data-outpost] {
   --font-sans: var(--op-font-sans);
@@ -280,6 +283,9 @@ body:is(.theme-light, .theme-dark)[data-outpost] {
   --focus-ring: var(--op-focus);
   --status-success: var(--op-ok);
   --status-attention: var(--op-warn);
+  /* the offline strip: --op-bg on --op-warn clears AA in every preset */
+  --status-attention-fill: var(--op-warn);
+  --on-status-fill: var(--op-bg);
   --status-error: var(--op-danger-ink);
   --scrollbar-thumb: var(--op-field-edge);
   --scrollbar-thumb-hover: color-mix(in oklab, var(--op-field-edge) 60%, var(--op-text-dim));
@@ -302,6 +308,19 @@ body[data-outpost] .btn-primary {
   color: var(--on-ink-select);
 }
 body[data-outpost] .btn-primary:hover { background: var(--ink-press); border-color: var(--ink-press); }
+/* the plain key cap only; the menu, legend, toast and palette caps each
+   have a look of their own, set by class */
+body[data-outpost] kbd:not([class]) {
+  border-color: var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+body[data-outpost] .card-action-pill.action-instapaper {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+body[data-outpost] .sync-chip-btn:focus-visible { outline-color: var(--focus-ring); }
 
 /* PWA standalone: safe area insets for notched devices */
 @supports (padding: env(safe-area-inset-top)) {

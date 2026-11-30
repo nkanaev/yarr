@@ -18,7 +18,7 @@
   --op-on-danger: #ffffff;
   --op-danger-ink: #b0302a;
   --op-ok: #2c8a57;
-  --op-warn: #94650a;
+  --op-warn: #b04d0c;
   --op-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --op-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --op-radius: 10px;
@@ -44,7 +44,7 @@
     --op-on-danger: #ffffff;
     --op-danger-ink: #f39188;
     --op-ok: #4fb37a;
-    --op-warn: #e0a83a;
+    --op-warn: #f08a3c;
     --op-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --op-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
     --op-radius: 10px;

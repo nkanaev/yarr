@@ -2,7 +2,7 @@ package storage
 
 import (
 	"database/sql"
-	"log"
+	"log/slog"
 	"strings"
 	"time"
 )
@@ -33,7 +33,7 @@ func (s *Storage) CreateFilter(action, keyword string, feedId *int64) *Filter {
 	)
 	var id int64
 	if err := row.Scan(&id); err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return nil
 	}
 	return &Filter{Id: id, Action: action, Keyword: keyword, FeedId: feedId, CreatedAt: now}
@@ -42,7 +42,7 @@ func (s *Storage) CreateFilter(action, keyword string, feedId *int64) *Filter {
 func (s *Storage) DeleteFilter(id int64) bool {
 	_, err := s.db.Exec(`delete from filters where id = ?`, id)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 	}
 	return err == nil
 }
@@ -53,14 +53,14 @@ func (s *Storage) ListFilters() []Filter {
 		select id, action, keyword, feed_id, created_at
 		from filters order by created_at`)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return result
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var f Filter
 		if err := rows.Scan(&f.Id, &f.Action, &f.Keyword, &f.FeedId, &f.CreatedAt); err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			return result
 		}
 		result = append(result, f)
@@ -139,7 +139,7 @@ func (s *Storage) ApplyFiltersToUnread() int64 {
 				res, err = s.db.Exec(stmt+` and instr(lower(title), ?) > 0`, needle)
 			}
 			if err != nil {
-				log.Print(err)
+				slog.Error(err.Error())
 				continue
 			}
 			if n, e := res.RowsAffected(); e == nil {

@@ -4,7 +4,8 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 
 	"github.com/nkanaev/yarr/src/server/router"
@@ -24,7 +25,7 @@ func (s *Server) document() []byte {
 		}
 		var doc map[string]interface{}
 		if err := json.Unmarshal(openapiJSON, &doc); err != nil {
-			log.Printf("openapi: %v", err)
+			slog.Error(fmt.Sprintf("openapi: %v", err))
 			return
 		}
 		info, ok := doc["info"].(map[string]interface{})
@@ -37,7 +38,7 @@ func (s *Server) document() []byte {
 		encoder := json.NewEncoder(&out)
 		encoder.SetIndent("", "  ")
 		if err := encoder.Encode(doc); err != nil {
-			log.Printf("openapi: %v", err)
+			slog.Error(fmt.Sprintf("openapi: %v", err))
 			return
 		}
 		s.openapiDoc = out.Bytes()

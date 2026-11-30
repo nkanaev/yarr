@@ -5,7 +5,7 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
-	"log"
+	"log/slog"
 	"os"
 )
 
@@ -32,14 +32,16 @@ func Template(path string) *template.Template {
 				svgfile, err := FS.Open("graphicarts/" + svg)
 				// should never happen
 				if err != nil {
-					log.Fatal(err)
+					slog.Error(err.Error())
+					os.Exit(1)
 				}
 				defer svgfile.Close()
 
 				content, err := io.ReadAll(svgfile)
 				// should never happen
 				if err != nil {
-					log.Fatal(err)
+					slog.Error(err.Error())
+					os.Exit(1)
 				}
 				return template.HTML(content)
 			},

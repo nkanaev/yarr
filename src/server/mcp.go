@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"mime"
 	"net"
 	"net/http"
@@ -536,7 +536,7 @@ func (s *Server) toolSaveToInstapaper(args json.RawMessage) map[string]interface
 	}
 	if err := s.instapaperSave(item.Link, item.Title); err != nil {
 		if !errors.Is(err, errInstapaperNotConfigured) {
-			log.Print(redact.Err(err))
+			slog.Error(redact.Err(err))
 		}
 		return textResult(instapaperMessage(err), true)
 	}
