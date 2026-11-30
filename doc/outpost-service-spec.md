@@ -1,3 +1,11 @@
+<!--
+  Vendored copy of Outpost's service spec, the contract yarr is built to.
+  Source: outpost-service-spec.md in the Outpost repository at Outpost commit e857009 (contract revision sha256:debb8508853dcf8bf334c8f0e44f3ba833a41509a5e72b64c109613bc64a5cb8), copied 2026-11-29.
+  Relative links below (README.md, spec.md) point into that repository.
+  doc/outpost.md says how yarr meets each section; refresh this copy when
+  Outpost's spec changes.
+-->
+
 # Outpost Service Spec
 
 What a service must do to be supervised by Outpost. Hand this to whoever — or
