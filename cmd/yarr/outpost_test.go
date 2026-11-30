@@ -5,7 +5,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -265,19 +264,4 @@ func TestReadSecretFile(t *testing.T) {
 			t.Error("expected an error for a missing secret file")
 		}
 	})
-}
-
-// #316: without a host pin, the startup line is a warning that names the risk
-// and the variable that closes it; with one, it lists the pinned names.
-func TestOutpostHostsNotice(t *testing.T) {
-	msg := outpostHostsNotice(nil)
-	for _, want := range []string{"warning:", "YARR_OUTPOST_HOSTS", "replay"} {
-		if !strings.Contains(msg, want) {
-			t.Errorf("unpinned notice %q lacks %q", msg, want)
-		}
-	}
-	msg = outpostHostsNotice([]string{"yarr.tail.ts.net", "yarr-1.tail.ts.net"})
-	if strings.Contains(msg, "warning") || !strings.Contains(msg, "yarr.tail.ts.net, yarr-1.tail.ts.net") {
-		t.Errorf("pinned notice: %q", msg)
-	}
 }

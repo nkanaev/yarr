@@ -53,14 +53,15 @@ type OutpostVerifier struct {
 	Issuer string
 	// JWKSURL is OUTPOST_JWKS_URL, where the public keys are published.
 	JWKSURL string
-	// Hosts, when set, are the only names yarr accepts as the token's aud.
-	// Unset, aud must be the host the request was sent to, which stops a
-	// process holding no token but not one replaying a token a sibling
-	// service was handed.
+	// Service is OUTPOST_SERVICE, yarr's name in its manifest, which a token
+	// must carry as svc. The gateway signs tokens for every service with the
+	// same keys, so svc is what stops a neighbour replaying the token it was
+	// handed at yarr's port. aud can't do that: it is a host, and the Host
+	// header it would be compared against is the caller's to choose.
+	Service string
+	// Hosts, when set, are the only names yarr accepts as the token's aud, a
+	// check on top of svc. A node Tailscale renames falls outside the pin.
 	Hosts []string
-	// unpinned logs, once, the host the first unpinned token was for, so
-	// the warning names the value to set.
-	unpinned sync.Once
 
 	Client *http.Client
 	now    func() time.Time
@@ -75,12 +76,14 @@ type OutpostVerifier struct {
 	fetching chan struct{}
 }
 
-// NewOutpostVerifier makes a verifier for the given issuer and JWKS URL.
-// hosts is the optional audience pin, as a comma-separated list.
-func NewOutpostVerifier(issuer, jwksURL, hosts string) *OutpostVerifier {
+// NewOutpostVerifier makes a verifier for the given issuer, JWKS URL and
+// service name. hosts is the optional audience pin, as a comma-separated
+// list.
+func NewOutpostVerifier(issuer, jwksURL, service, hosts string) *OutpostVerifier {
 	v := &OutpostVerifier{
 		Issuer:  strings.TrimSuffix(issuer, "/"),
 		JWKSURL: jwksURL,
+		Service: service,
 		Client:  &http.Client{Timeout: 5 * time.Second},
 	}
 	for _, h := range strings.Split(hosts, ",") {
@@ -112,6 +115,7 @@ func (v *OutpostVerifier) clock() time.Time {
 type outpostClaims struct {
 	Iss string          `json:"iss"`
 	Aud json.RawMessage `json:"aud"`
+	Svc string          `json:"svc"`
 	Sub string          `json:"sub"`
 	Iat int64           `json:"iat"`
 	Nbf int64           `json:"nbf"`
@@ -184,7 +188,12 @@ func (v *OutpostVerifier) Verify(r *http.Request) (string, error) {
 	if claims.Iat != 0 && now.Add(outpostLeeway).Before(time.Unix(claims.Iat, 0)) {
 		return "", errors.New("token issued in the future")
 	}
-	if !v.audienceOK(r, claims.audiences()) {
+	// An unset Service matches nothing, so a verifier missing its name
+	// refuses every token rather than accepting any service's.
+	if v.Service == "" || claims.Svc != v.Service {
+		return "", fmt.Errorf("token is for service %q", claims.Svc)
+	}
+	if !v.audienceOK(claims.audiences()) {
 		return "", errors.New("token is for another host")
 	}
 	if claims.Sub == "" {
@@ -193,19 +202,17 @@ func (v *OutpostVerifier) Verify(r *http.Request) (string, error) {
 	return claims.Sub, nil
 }
 
-func (v *OutpostVerifier) audienceOK(r *http.Request, auds []string) bool {
-	host := normalizeHost(r.Host)
+// audienceOK applies the optional host pin. Without one, aud is not
+// checked: svc already names yarr, and the host a request was sent to is no
+// evidence of anything.
+func (v *OutpostVerifier) audienceOK(auds []string) bool {
+	if len(v.Hosts) == 0 {
+		return true
+	}
 	for _, aud := range auds {
 		aud = normalizeHost(aud)
-		if aud == "" || aud != host {
+		if aud == "" {
 			continue
-		}
-		if len(v.Hosts) == 0 {
-			v.unpinned.Do(func() {
-				log.Printf("warning: $YARR_OUTPOST_HOSTS is unset, so yarr accepted an Outpost token for whichever host the request named (%s). "+
-					"A sibling app behind the same gateway could replay its own token as you. If %s is yarr's name, set YARR_OUTPOST_HOSTS=%s", host, host, host)
-			})
-			return true
 		}
 		for _, h := range v.Hosts {
 			if aud == h {

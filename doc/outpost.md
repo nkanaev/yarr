@@ -97,26 +97,30 @@ every request has been signed in before it arrives. yarr then:
   the gateway isn't the only thing on the machine: any other process could
   connect to it directly. So every request but the `/up` healthcheck must carry
   a valid `X-Outpost-Identity`: an EdDSA JWT signed by a key from
-  `$OUTPOST_JWKS_URL`, issued by `$OUTPOST_ISSUER`, unexpired, and for the host
-  the request was sent to. Anything else gets `401`, or `503` if yarr can't
-  fetch the keys at all. Outpost sets both variables alongside
-  `OUTPOST_AUTH=gateway`; if either is missing, yarr refuses to start. Keys are
+  `$OUTPOST_JWKS_URL`, issued by `$OUTPOST_ISSUER`, unexpired, and minted for
+  yarr: its `svc` claim must be `$OUTPOST_SERVICE`. Anything else gets `401`,
+  or `503` if yarr can't fetch the keys at all. Outpost sets `OUTPOST_ISSUER`
+  and `OUTPOST_JWKS_URL` alongside `OUTPOST_AUTH=gateway`, and
+  `OUTPOST_SERVICE` always; if any of the three is missing, yarr refuses to
+  start. Keys are
   cached for five minutes and refetched when a token names a new one. While
   the gateway is unreachable, a cached key keeps working for up to a day after
   the last successful fetch (Outpost's grace for a retired key); after that,
   requests get `503` until the keys can be fetched again. If you set
   `public_paths` in the manifest, yarr still refuses those requests, because
   they carry no identity.
-- **can pin its own hostnames.** Outpost doesn't tell a service the name it is
-  served at, so by default the token's audience is checked against the
-  request's `Host`. That stops a process holding no token, but not a sibling
-  service replaying one the gateway handed it (each lasts 60 seconds) with its
-  own name as `Host`. Set `$YARR_OUTPOST_HOSTS` to the names yarr is served at,
-  comma-separated (`yarr.tail.ts.net,yarr-1.tail.ts.net`), and a token for any
-  other host is refused. **Set it on every gateway deployment.** Without it,
-  yarr still starts, but logs a warning at startup, and again (once) on the
-  first signed-in request, naming the host that request was for, so you can
-  copy the value from the log.
+- **checks which service the token is for.** The gateway signs the token for
+  every service with the same keys, so a valid signature alone would let a
+  sibling service replay the token the gateway handed it (each lasts 60
+  seconds) at yarr's port. The `svc` check stops that: a token minted for
+  another service, or naming none, gets `401`. The token's `aud`, the host the
+  request came to, is not compared with the request's `Host`, which the caller
+  chooses and so proves nothing, and needn't be: yarr can't know every name
+  it is served at (Tailscale renames a node whose name is taken), which is
+  why `svc` is there. `$YARR_OUTPOST_HOSTS`, if you set it to a
+  comma-separated list of names (`yarr.tail.ts.net,yarr-1.tail.ts.net`), adds
+  a check that `aud` is one of them on top of `svc`; a rename then locks you
+  out until you add the new name, so most setups should leave it unset.
 - **refuses cross-origin writes.** Every app behind one gateway shares a site,
   and the gateway adds your identity to whatever reaches it, so a page on a
   sibling app could otherwise change yarr's state as you. Any request other

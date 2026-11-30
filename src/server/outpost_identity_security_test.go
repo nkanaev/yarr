@@ -45,7 +45,7 @@ func TestOutpostVerifierFetchDoesNotBlockKnownKeys(t *testing.T) {
 	}()
 
 	start := time.Unix(1_800_000_000, 0)
-	v := NewOutpostVerifier(testIssuer, srv.URL, "")
+	v := NewOutpostVerifier(testIssuer, srv.URL, testService, "")
 	v.now = func() time.Time { return start }
 	host := "yarr.tail.ts.net"
 	good := sign(t, k1, nil, claimsFor(host, start))
@@ -106,7 +106,7 @@ func TestOutpostIdentityGuardBasePath(t *testing.T) {
 	s := NewServer(db, "127.0.0.1:8000")
 	s.BasePath = "/yarr"
 	s.OutpostGateway = true
-	s.OutpostVerifier = NewOutpostVerifier(testIssuer, jwks.srv.URL, "")
+	s.OutpostVerifier = NewOutpostVerifier(testIssuer, jwks.srv.URL, testService, "")
 	h := s.handler()
 	do := func(path, token string) int {
 		r := httptest.NewRequest("GET", path, nil)

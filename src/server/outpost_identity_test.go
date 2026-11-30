@@ -18,6 +18,8 @@ import (
 
 const testIssuer = "https://outpost.tail.ts.net"
 
+const testService = "yarr"
+
 type testKey struct {
 	kid  string
 	priv ed25519.PrivateKey
@@ -83,11 +85,19 @@ func claimsFor(aud string, now time.Time) map[string]interface{} {
 	return map[string]interface{}{
 		"iss":    testIssuer,
 		"aud":    aud,
+		"svc":    testService,
 		"sub":    "scott",
 		"groups": []string{},
 		"iat":    now.Unix(),
 		"exp":    now.Add(60 * time.Second).Unix(),
 	}
+}
+
+// sibling is a token the gateway minted for another service.
+func sibling(now time.Time) map[string]interface{} {
+	c := claimsFor("plumbline.tail.ts.net", now)
+	c["svc"] = "plumbline"
+	return c
 }
 
 func identityRequest(host, token string) *http.Request {
@@ -143,15 +153,14 @@ func TestOutpostVerifier(t *testing.T) {
 		{"no exp", "", "yarr.tail.ts.net", sign(t, key, nil, with(func(c map[string]interface{}) { delete(c, "exp") })), false},
 		{"issued in the future", "", "yarr.tail.ts.net", sign(t, key, nil, with(func(c map[string]interface{}) { c["iat"] = now.Add(time.Minute).Unix() })), false},
 		{"no subject", "", "yarr.tail.ts.net", sign(t, key, nil, with(func(c map[string]interface{}) { c["sub"] = "" })), false},
-		{"token for a sibling app", "", "yarr.tail.ts.net", sign(t, key, nil, claimsFor("plumbline.tail.ts.net", now)), false},
-		// Without a pin, a sibling that forges Host gets in; that is what
-		// YARR_OUTPOST_HOSTS is for.
-		{"sibling token, forged host, no pin", "", "plumbline.tail.ts.net", sign(t, key, nil, claimsFor("plumbline.tail.ts.net", now)), true},
-		{"sibling token, forged host, pinned", "yarr.tail.ts.net, yarr-1.tail.ts.net", "plumbline.tail.ts.net", sign(t, key, nil, claimsFor("plumbline.tail.ts.net", now)), false},
+		{"token for a sibling app", "", "yarr.tail.ts.net", sign(t, key, nil, sibling(now)), false},
+		// svc refuses a sibling's token whatever Host it forges.
+		{"sibling token, forged host, no pin", "", "plumbline.tail.ts.net", sign(t, key, nil, sibling(now)), false},
+		{"sibling token, forged host, pinned", "yarr.tail.ts.net, yarr-1.tail.ts.net", "plumbline.tail.ts.net", sign(t, key, nil, sibling(now)), false},
 		{"pinned, renamed node", "yarr.tail.ts.net, yarr-1.tail.ts.net", "yarr-1.tail.ts.net", sign(t, key, nil, claimsFor("yarr-1.tail.ts.net", now)), true},
 	}
 	for _, tc := range cases {
-		v := NewOutpostVerifier(testIssuer+"/", jwks.srv.URL, tc.hosts)
+		v := NewOutpostVerifier(testIssuer+"/", jwks.srv.URL, testService, tc.hosts)
 		v.now = func() time.Time { return now }
 		sub, err := v.Verify(identityRequest(tc.host, tc.token))
 		if tc.ok && (err != nil || sub != "scott") {
@@ -167,7 +176,7 @@ func TestOutpostVerifierKeyCache(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	k1, k2 := newTestKey(t, "k1"), newTestKey(t, "k2")
 	jwks := newFakeJWKS(t, k1)
-	v := NewOutpostVerifier(testIssuer, jwks.srv.URL, "")
+	v := NewOutpostVerifier(testIssuer, jwks.srv.URL, testService, "")
 	v.now = func() time.Time { return now }
 	verify := func(k testKey) error {
 		_, err := v.Verify(identityRequest("yarr.tail.ts.net", sign(t, k, nil, claimsFor("yarr.tail.ts.net", now))))
@@ -223,7 +232,7 @@ func TestOutpostIdentityGuard(t *testing.T) {
 	}
 	s := NewServer(db, "127.0.0.1:8000")
 	s.OutpostGateway = true
-	s.OutpostVerifier = NewOutpostVerifier(testIssuer, jwks.srv.URL, "")
+	s.OutpostVerifier = NewOutpostVerifier(testIssuer, jwks.srv.URL, testService, "")
 
 	do := func(method, path, token string) int {
 		r := httptest.NewRequest(method, path, strings.NewReader("api_key=x"))
@@ -255,7 +264,7 @@ func TestOutpostIdentityGuard(t *testing.T) {
 
 	// No keys at all is the gateway's fault, not the caller's.
 	jwks.down.Store(true)
-	s.OutpostVerifier = NewOutpostVerifier(testIssuer, jwks.srv.URL, "")
+	s.OutpostVerifier = NewOutpostVerifier(testIssuer, jwks.srv.URL, testService, "")
 	if code := do("GET", "/api/status", token); code != http.StatusServiceUnavailable {
 		t.Errorf("JWKS unreachable: got %d, want 503", code)
 	}
@@ -268,7 +277,7 @@ func TestOutpostVerifierKeysMaxAge(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	k1 := newTestKey(t, "k1")
 	jwks := newFakeJWKS(t, k1)
-	v := NewOutpostVerifier(testIssuer, jwks.srv.URL, "")
+	v := NewOutpostVerifier(testIssuer, jwks.srv.URL, testService, "")
 	v.now = func() time.Time { return now }
 	verify := func() error {
 		_, err := v.Verify(identityRequest("yarr.tail.ts.net", sign(t, k1, nil, claimsFor("yarr.tail.ts.net", now))))
