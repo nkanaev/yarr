@@ -103,9 +103,11 @@ test('reader: the error state leaves the message and Retry to the list', async (
   await expect(empty).toContainText('for shortcuts')
   await page.evaluate(() => {
     api.items.list = function () { return Promise.reject(new Error('offline')) }
-    // the filter is saved server-side and shared across specs: switch to one
-    // that differs from the current, or no load runs and nothing fails
-    vm.filterSelected = vm.filterSelected === 'starred' ? 'all' : 'starred'
+    // the feed and filter are saved server-side and shared across specs: with
+    // no feed selected (null) the list never asks the server, and setting the
+    // current filter again runs no load, so pin both to a state that loads
+    if (vm.feedSelected !== '') vm.feedSelected = ''
+    vm.filterSelected = vm.filterSelected === 'starred' ? '' : 'starred'
   })
   await expect(page.locator('#col-item-list')).toContainText('Couldn’t load articles')
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
