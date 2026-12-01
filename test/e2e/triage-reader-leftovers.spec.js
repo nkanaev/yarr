@@ -103,9 +103,13 @@ test('reader: the error state leaves the message and Retry to the list', async (
   await expect(empty).toContainText('for shortcuts')
   await page.evaluate(() => {
     api.items.list = function () { return Promise.reject(new Error('offline')) }
-    // the feed and filter are saved server-side and shared across specs: with
-    // no feed selected (null) the list never asks the server, and setting the
-    // current filter again runs no load, so pin both to a state that loads
+    // the feed and filter are saved server-side and shared across specs, so
+    // keep this test's switch to itself: other specs (the phone feed list)
+    // depend on what an earlier one left saved
+    api.settings.update = function () { return Promise.resolve() }
+    // with no feed selected (null) the list never asks the server, and
+    // setting the current filter again runs no load: pin both to a state
+    // that loads
     if (vm.feedSelected !== '') vm.feedSelected = ''
     vm.filterSelected = vm.filterSelected === 'starred' ? '' : 'starred'
   })
