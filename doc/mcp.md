@@ -75,6 +75,8 @@ work well:
   `create_folder` then `subscribe` with the new `folder_id`
 - *"Which feeds are failing, and unsubscribe from the dead one."* →
   `list_feed_errors` then `unsubscribe`
+- *"Which feeds do I never actually read?"* → `feed_health`, then
+  `unsubscribe` for the ones you agree to drop
 
 Articles are referred to by the numeric **id** shown in `list_articles`
 (`[42] Some headline …`). Statuses are exclusive — an article is `unread`,
@@ -107,6 +109,7 @@ Articles are referred to by the numeric **id** shown in `list_articles`
 | `create_folder` / `rename_folder` / `delete_folder` | Manage folders (deleting keeps the feeds, moved to no folder) |
 | `refresh_feeds` | Trigger a background refresh of all feeds |
 | `list_feed_errors` | List feeds that failed to fetch, with their error messages |
+| `feed_health` | Feeds worth fixing or dropping, grouped Broken / Quiet / Skipped as in Settings → Feed health; optional `days` (1–90, default 60). Opens are recorded by the web UI only, and Skipped is held back for the first two weeks |
 
 Settings and credentials are intentionally **not** exposed over MCP.
 
