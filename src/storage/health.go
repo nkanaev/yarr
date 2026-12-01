@@ -109,5 +109,9 @@ func (s *Storage) FeedHealth(days int) []FeedHealth {
 		h.Error = errors[h.FeedId]
 		result = append(result, h)
 	}
+	if err := rows.Err(); err != nil {
+		log.Print(err)
+		return nil
+	}
 	return result
 }

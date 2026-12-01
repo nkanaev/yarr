@@ -246,6 +246,12 @@ document.addEventListener('keydown',function(event) {
       event.preventDefault()
       vm.showSettings('shortcuts')
     }
+    // the undo toast shows a u keycap: keep that promise over Settings
+    // (Feed health unsubscribes from inside it), never over a prompt
+    if (event.key === 'u' && vm.settings && vm.feedUndo && !vm.promptModal && !vm.paletteOpen) {
+      event.preventDefault()
+      vm.runFeedUndo()
+    }
     return
   }
   // Enter / Space collapse or expand a sidebar folder: the one the keyboard

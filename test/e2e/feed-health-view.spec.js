@@ -78,8 +78,11 @@ test('feed health: skipped waits for two weeks of recorded opens', async ({ page
 test('feed health: auto-read adds a feed-wide rule and leaves the list', async ({ page }) => {
   const section = await open(page, { trackedDays: 30, report: REPORT })
   await section.getByRole('button', { name: 'Auto-read Firehose' }).click()
-  expect(await page.evaluate(() => window.__filters)).toEqual([{ action: 'read', keyword: '', feed_id: 3, apply_now: true }])
+  // the row leaves at once; the rule waits out the undo window
   await expect(section).not.toContainText('Firehose')
+  expect(await page.evaluate(() => window.__filters)).toEqual([])
+  await page.evaluate(() => vm.runFeedUndoCommit())
+  await expect.poll(() => page.evaluate(() => window.__filters)).toEqual([{ action: 'read', keyword: '', feed_id: 3, apply_now: true }])
   await expect(page.locator('.filter-row')).toContainText('Auto-read · everything · in Firehose')
 })
 

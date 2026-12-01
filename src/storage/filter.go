@@ -128,13 +128,15 @@ func (s *Storage) ApplyFiltersToUnread() int64 {
 			if f.Keyword == "" && f.FeedId == nil {
 				continue // never a rule for everything everywhere
 			}
-			like := "%" + strings.ToLower(f.Keyword) + "%"
+			// instr, not like: a keyword of "%" or "_" is a literal, as it
+			// is for filterMatch at ingest, not a pattern matching every title
+			needle := strings.ToLower(f.Keyword)
 			var res sql.Result
 			var err error
 			if f.FeedId != nil {
-				res, err = s.db.Exec(stmt+` and feed_id = ? and lower(coalesce(title, '')) like ?`, *f.FeedId, like)
+				res, err = s.db.Exec(stmt+` and feed_id = ? and instr(lower(coalesce(title, '')), ?) > 0`, *f.FeedId, needle)
 			} else {
-				res, err = s.db.Exec(stmt+` and lower(title) like ?`, like)
+				res, err = s.db.Exec(stmt+` and instr(lower(title), ?) > 0`, needle)
 			}
 			if err != nil {
 				log.Print(err)

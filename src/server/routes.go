@@ -309,7 +309,13 @@ func (s *Server) handleFeedHealth(c *router.Context) {
 		}
 		days = n
 	}
-	c.JSON(http.StatusOK, s.db.FeedHealth(s.db.FeedHealthWindow(days)))
+	list := s.db.FeedHealth(s.db.FeedHealthWindow(days))
+	if list == nil {
+		// a failed query, not an empty library: don't report every feed healthy
+		c.Out.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	c.JSON(http.StatusOK, list)
 }
 
 type feedicon struct {

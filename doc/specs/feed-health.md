@@ -70,7 +70,8 @@ an empty section says "Every feed is earning its place".
 - **Unsubscribe:** the existing delete, with its undo.
 - **Auto-read** (Skipped only): adds a Smart Filter `read` rule for the feed
   with no keyword, which covers everything from that feed, and applies it to
-  the current backlog. The subscription stays and its articles still arrive
+  the current backlog. Like Unsubscribe, it waits out a 10-second undo
+  (Undo or `u`) before the rule is made, so undoing leaves nothing behind. The subscription stays and its articles still arrive
   in All and in search; they just never reach Unread. The rule shows under
   Filters as "Auto-read · everything · in Firehose", and removing it undoes
   this. (Mute was the first idea, but dropping articles at ingest is

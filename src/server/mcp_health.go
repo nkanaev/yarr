@@ -60,9 +60,14 @@ func (s *Server) toolFeedHealth(args json.RawMessage) map[string]interface{} {
 	readyOn := time.Unix(since, 0).Add(healthSkippedHold * 24 * time.Hour)
 	skippedReady := since <= 0 || !now.Before(readyOn)
 	window := s.db.FeedHealthWindow(days)
+	health := s.db.FeedHealth(window)
+	if health == nil {
+		// a failed query: saying every feed is healthy would be wrong
+		return textResult("couldn't read feed health; see the server log", true)
+	}
 
 	var broken, quiet, skipped []healthRow
-	for _, h := range s.db.FeedHealth(window) {
+	for _, h := range health {
 		title, ok := titles[h.FeedId]
 		if !ok {
 			continue
@@ -88,7 +93,10 @@ func (s *Server) toolFeedHealth(args json.RawMessage) map[string]interface{} {
 			}
 		}
 	}
-	sort.Slice(broken, func(i, j int) bool { return broken[i].title < broken[j].title })
+	// by title, ignoring case, as the view's localeCompare does
+	sort.SliceStable(broken, func(i, j int) bool {
+		return strings.ToLower(broken[i].title) < strings.ToLower(broken[j].title)
+	})
 	sort.SliceStable(quiet, func(i, j int) bool { return quiet[i].sort < quiet[j].sort })
 	sort.SliceStable(skipped, func(i, j int) bool { return skipped[i].sort < skipped[j].sort })
 
