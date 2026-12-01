@@ -1675,7 +1675,7 @@ function rootComponent() { return {
       return api.feeds.health(days).then(function(list) {
         if (vm.feedHealthDays === days) vm.feedHealth = list || []
       }).catch(function() {
-        vm.feedHealthFailed = true
+        if (vm.feedHealthDays === days) vm.feedHealthFailed = true
       })
     },
     // Keep the feed, but out of triage: a rule with no keyword for the feed
@@ -1683,7 +1683,9 @@ function rootComponent() { return {
     // still arrive in All and in search; the rule is listed under Filters.
     feedHealthAutoRead: function(feed) {
       api.filters.create({action: 'read', keyword: '', feed_id: feed.id, apply_now: true}).then(function(filter) {
-        if (filter && filter.id) vm.filters.push(filter)
+        // a refused or failed create still answers with JSON: no rule, no success
+        if (!filter || !filter.id) throw new Error('filter not created')
+        vm.filters.push(filter)
         vm.showToast('“' + feed.title + '” now skips Unread. Remove the rule under Filters to undo.', 5000)
         vm.refreshStats().then(vm.refreshItems.bind(vm, false))
       }).catch(function() {
