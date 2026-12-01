@@ -485,6 +485,9 @@ vueApp.component('modal', {
         this.opening = false
         return
       }
+      // a control that removed itself on click (a Feed health row's
+      // Unsubscribe) is detached by now: that isn't a click outside
+      if (!e.target.isConnected) return
       if (e.target.closest('.modal-content') == null) this.$emit('hide')
     },
     handleKey: function(e) {
@@ -559,6 +562,22 @@ vueApp.component('relative-time', {
   },
 })
 
+// A fetch error in plain words for Feed health. The common transport
+// failures arrive as Go errors that name the request; short ones (an HTTP
+// status such as "404 Not Found") already read well and pass through.
+function plainFetchError(err) {
+  var e = String(err || '')
+  var lower = e.toLowerCase()
+  if (lower.indexOf('no such host') >= 0) return 'Site not found: its address doesn’t resolve'
+  if (lower.indexOf('timeout') >= 0 || lower.indexOf('deadline exceeded') >= 0) return 'Timed out waiting for the site'
+  if (lower.indexOf('connection refused') >= 0) return 'The site refused the connection'
+  if (lower.indexOf('certificate') >= 0 || lower.indexOf('x509') >= 0 || lower.indexOf('tls') >= 0) return 'The site’s security certificate didn’t check out'
+  if (lower.indexOf('connection reset') >= 0 || lower.indexOf('eof') >= 0) return 'The site dropped the connection'
+  // drop the Go request prefix: Get "https://…": <cause>
+  var m = e.match(/^[A-Z]+ "[^"]*": (.*)$/)
+  return m ? m[1] : e
+}
+
 function rootComponent() { return {
   created: function() {
     // Consume the PWA shortcut param: clean it from the URL so a reload doesn't
@@ -620,6 +639,7 @@ function rootComponent() { return {
       'feedHealth': null,
       'feedHealthDays': 60,
       'feedHealthFailed': false,
+      'feedHealthLoading': false,
       'filterDraft': {action: 'read', keyword: '', feedId: null, applyNow: false},
       'feedSelected': s.feed,
       'feedListWidth': s.feed_list_width || 300,
@@ -988,7 +1008,7 @@ function rootComponent() { return {
       list.forEach(function(h) {
         var feed = byId[h.feed_id]
         if (!feed) return
-        if (h.error) return broken.push({feed: feed, reason: h.error})
+        if (h.error) return broken.push({feed: feed, reason: plainFetchError(h.error), detail: h.error})
         var last = h.last_arrived ? Date.parse(h.last_arrived) : null
         if (!last) return quiet.push({feed: feed, reason: 'Never had an article', sort: 0})
         if (now - last >= 90 * DAY) return quiet.push({feed: feed, reason: 'Last new article ' + ago(last), sort: last})
@@ -1513,6 +1533,7 @@ function rootComponent() { return {
         {group: 'App', label: 'Theme: Dark',                enabled: this.theme.name !== 'dark', run: function() { vm.theme.name = 'dark' }},
         {group: 'App', label: 'Theme: Auto (system)',       enabled: this.theme.name !== 'auto', run: function() { vm.theme.name = 'auto' }},
         {group: 'App', label: 'Settings',                   run: function() { vm.showSettings('settings') }},
+        {group: 'App', label: 'Feed health',                run: function() { vm.showFeedHealth() }},
         {group: 'App', label: 'Keyboard shortcuts',         hint: '?', run: S.showShortcuts},
       ]
       // One "Move feed to <folder>" per other folder, only with a feed selected.
@@ -1671,22 +1692,64 @@ function rootComponent() { return {
     // Smart Filters (Settings > Filters): rules that pre-triage items on refresh.
     loadFeedHealth: function() {
       this.feedHealthFailed = false
+      this.feedHealthLoading = true
       var days = this.feedHealthDays
       return api.feeds.health(days).then(function(list) {
         if (vm.feedHealthDays === days) vm.feedHealth = list || []
       }).catch(function() {
         if (vm.feedHealthDays === days) vm.feedHealthFailed = true
+      }).finally(function() {
+        if (vm.feedHealthDays === days) vm.feedHealthLoading = false
       })
+    },
+    // Settings, opened at Feed health (the palette's way in).
+    showFeedHealth: function() {
+      // land once the report has rendered (before, the section is too short
+      // to scroll to), and after the modal focuses its own content
+      Promise.resolve(this.showSettings('settings')).then(function() {
+        setTimeout(function() {
+          var title = document.getElementById('set-feed-health')
+          if (!title) return
+          title.scrollIntoView({block: 'start'})
+          title.focus({preventScroll: true})
+        }, 0)
+      })
+    },
+    // Unsubscribe from a listed feed and stay in Settings: focus moves to
+    // the next listed feed (or the section title) so a cleanup can go on.
+    feedHealthUnsubscribe: function(feed, event) {
+      var refocus = this.healthRefocus(event)
+      this.deleteFeed(feed)
+      refocus()
+    },
+    // Before a Feed health action removes its row: remember the next listed
+    // feed (or the one before), and return a function that focuses it once
+    // the list has re-rendered, falling back to the section title.
+    healthRefocus: function(event) {
+      var row = event && event.target && event.target.closest && event.target.closest('.health-row')
+      var list = Array.prototype.slice.call(document.querySelectorAll('#col-settings-feed-health .health-feed'))
+      var at = list.indexOf(row && row.querySelector('.health-feed'))
+      var next = at >= 0 ? (list[at + 1] || list[at - 1]) : null
+      var nextId = next && next.dataset.feedId
+      return function() {
+        vm.$nextTick(function() {
+          var target = nextId && document.querySelector('.health-feed[data-feed-id="' + nextId + '"]')
+          target = target || document.getElementById('set-feed-health')
+          if (target) target.focus()
+        })
+      }
     },
     // Keep the feed, but out of triage: a rule with no keyword for the feed
     // auto-reads everything it brings, now and from here on. Its articles
     // still arrive in All and in search; the rule is listed under Filters.
-    feedHealthAutoRead: function(feed) {
+    feedHealthAutoRead: function(feed, event) {
+      var refocus = this.healthRefocus(event)
       api.filters.create({action: 'read', keyword: '', feed_id: feed.id, apply_now: true}).then(function(filter) {
         // a refused or failed create still answers with JSON: no rule, no success
         if (!filter || !filter.id) throw new Error('filter not created')
         vm.filters.push(filter)
-        vm.showToast('“' + feed.title + '” now skips Unread. Remove the rule under Filters to undo.', 5000)
+        refocus()
+        vm.showToast('“' + feed.title + '” now skips Unread; its unread articles were marked read. Remove the rule under Filters to stop it.', 6000)
         vm.refreshStats().then(vm.refreshItems.bind(vm, false))
       }).catch(function() {
         vm.showToast('Couldn’t add the rule for “' + feed.title + '”', 5000)
@@ -1696,6 +1759,21 @@ function rootComponent() { return {
     feedHealthOpen: function(feed) {
       this.settings = ''
       this.feedSelected = 'feed:' + feed.id
+      this.refocusRow('feed:' + feed.id)
+    },
+    // Check again after a failure; focus lands on the section, or back on
+    // Retry if it failed again (the button unmounts while it checks).
+    retryFeedHealth: function() {
+      this.loadFeedHealth().then(function() {
+        vm.$nextTick(function() {
+          var el = document.querySelector('#col-settings-feed-health .health-failed button') || document.getElementById('set-feed-health')
+          if (el) el.focus()
+        })
+      })
+    },
+    // A fetch error in plain words, for templates (the raw one goes in title).
+    plainError: function(err) {
+      return plainFetchError(err)
     },
     loadFilters: function() {
       return api.filters.list().then(function(list) { vm.filters = list || [] })
@@ -2215,7 +2293,7 @@ function rootComponent() { return {
       this.feeds = this.feeds.filter(function(f) { return f.id !== feed.id })
       if (this.feedSelected === 'feed:' + feed.id) this.feedSelected = null
       this.refreshStats()
-      this.showFeedUndo('Deleted “' + feed.title + '”', function() {
+      this.showFeedUndo('Unsubscribed from “' + feed.title + '”', function() {
         // Nothing was deleted server-side; refetch to restore the row.
         unmark()
         vm.refreshFeeds().then(function() { vm.refreshStats() })
@@ -2674,7 +2752,7 @@ function rootComponent() { return {
         vm.feedNewChoice = []
         vm.feedNewChoiceSelected = ''
       }
-      if (settings === 'settings') this.loadFeedHealth()
+      if (settings === 'settings') return this.loadFeedHealth()
     },
     resizeFeedList: function(width) {
       this.feedListWidth = Math.min(Math.max(200, width), 700)

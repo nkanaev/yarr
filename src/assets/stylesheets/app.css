@@ -940,6 +940,7 @@ select.form-control:not([multiple]):not([size]) {
 .content-body :is(h1, h2, h3, h4, h5, h6) {
   margin-top: 1.6em;
   margin-bottom: .4em;
+  text-wrap: balance;
 }
 .content-body :is(h1, h2, h3, h4, h5, h6) + :is(p, ul, ol, blockquote, figure, pre) {
   margin-top: 0;
@@ -1866,11 +1867,11 @@ kbd + kbd { margin-left: .2em; }
   justify-content: flex-start;
   align-items: center;
 }
-/* the image's hover text or alt (xkcd keeps its joke there) as a quiet caption */
 .card-listen-btn:disabled {
   /* the icon already rests in graphite; .7 of it read as still live */
   opacity: .4;
 }
+/* the image's hover text or alt (xkcd keeps its joke there) as a quiet caption */
 .triage-card-caption {
   flex-shrink: 0;
   max-width: 60ch;
@@ -2724,8 +2725,24 @@ body[data-motion="reduce"] *::after {
 /* Feed health: a plain maintenance list, one feed per row, the reason under
    its name and the fixes at the right; they wrap under it on a phone. */
 .health-group + .health-group { margin-top: 1.25rem; }
-.health-group-title { font-weight: 400; }
-.health-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; margin-left: .25rem; }
+.health-report { transition: opacity .15s ease-out; }
+.health-report[aria-busy="true"] { opacity: .55; }
+.health-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  margin-bottom: .25rem;
+}
+.health-window-only { margin-top: .75rem; }
+/* a group's name heads its rows: graphite and weighted, above the reasons */
+.health-group-title {
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.health-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 400; margin-left: .25rem; }
 .health-list { list-style: none; margin: 0; padding: 0; }
 .health-row {
   display: flex;
@@ -2753,6 +2770,9 @@ body[data-motion="reduce"] *::after {
   cursor: pointer;
 }
 .health-feed:hover { text-decoration: underline; text-underline-offset: .15em; }
+.health-feed:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* a landing point for the palette's Feed health, not a control: no ring */
+#set-feed-health:focus { outline: none; }
 .health-reason {
   font-size: var(--text-small);
   color: var(--text-secondary);
@@ -2765,6 +2785,33 @@ body[data-motion="reduce"] *::after {
 .health-reason.text-danger { color: var(--status-error); }
 .health-actions { display: flex; gap: .5rem; flex-shrink: 0; }
 .health-actions .btn { padding: .25rem .6rem; font-size: var(--text-small); }
+/* a finger needs the full target; the desk keeps the light row */
+@media (pointer: coarse) {
+  .health-feed, .health-actions .btn { min-height: 44px; }
+}
+/* the window: a small labelled control sized to its three choices, quieter
+   than the feeds it filters (the selected day is a hairline fill, not ink) */
+.health-window { display: flex; align-items: center; gap: .5rem; }
+.health-window-label { font-size: var(--text-small); color: var(--text-tertiary); }
+.segmented-inline { display: inline-flex; border-color: var(--border-subtle); }
+#col-settings-feed-health .segmented-inline > button {
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: .15rem .6rem;
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+}
+/* toggled controls keep the ink outline (the direction contract) */
+#col-settings-feed-health .segmented-inline > button.active {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--text-primary);
+}
+@media (pointer: coarse) { #col-settings-feed-health .segmented-inline > button { min-height: 44px; } }
+.health-note { font-size: var(--text-small); color: var(--text-secondary); margin: 0 0 .25rem; text-wrap: pretty; }
+/* room for the undo toast, so it never sits on the last row's reason */
+#col-settings-feed-health { padding-bottom: 4.5rem; }
 
 /* On phones let the modal use more width so controls aren't cramped (#86). */
 @media (max-width: 480px) {
