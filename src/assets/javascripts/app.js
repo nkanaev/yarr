@@ -562,6 +562,18 @@ vueApp.component('relative-time', {
   },
 })
 
+// An article or site link from a feed, or '' when it isn't safe to open:
+// only http, https and mailto (or a link with no scheme) pass. The server
+// clears unsafe links when it stores them; this guards every href and
+// window.open as well. The URL parser strips the tabs and control
+// characters a browser would ("java\tscript:") before reading the scheme.
+function safeLink(link) {
+  if (!link) return ''
+  var url
+  try { url = new URL(link, location.href) } catch (e) { return '' }
+  return /^(https?|mailto):$/.test(url.protocol) ? link : ''
+}
+
 // A fetch error in plain words for Feed health. The common transport
 // failures arrive as Go errors that name the request; short ones (an HTTP
 // status such as "404 Not Found") already read well and pass through.
@@ -1789,6 +1801,9 @@ function rootComponent() { return {
     plainError: function(err) {
       return plainFetchError(err)
     },
+    safeLink: function(link) {
+      return safeLink(link)
+    },
     loadFilters: function() {
       return api.filters.list().then(function(list) { vm.filters = list || [] })
     },
@@ -2738,9 +2753,9 @@ function rootComponent() { return {
       }
     },
     cardOpenOriginal: function() {
-      if (this.currentCard && this.currentCard.link) {
+      if (this.currentCard && safeLink(this.currentCard.link)) {
         this.noteOpened(this.currentCard.id)
-        window.open(this.currentCard.link, '_blank', 'noopener,noreferrer')
+        window.open(safeLink(this.currentCard.link), '_blank', 'noopener,noreferrer')
       }
     },
     // Tell the server an article was deliberately opened (feed health weighs

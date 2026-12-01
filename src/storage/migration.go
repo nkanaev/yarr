@@ -23,6 +23,7 @@ var migrations = []func(*sql.Tx) error{
 	m12_add_filters,
 	m13_add_item_date_opened,
 	m14_feed_health_since,
+	m15_clear_unsafe_links,
 }
 
 var maxVersion = int64(len(migrations))
@@ -371,4 +372,42 @@ func m14_feed_health_since(tx *sql.Tx) error {
 	_, err := tx.Exec(`insert or ignore into settings (key, val) values ('feed_health_since', ?)`,
 		strconv.FormatInt(time.Now().Unix(), 10))
 	return err
+}
+
+// Item and site links were stored as feeds sent them, so a feed could plant
+// a javascript: link behind Open original. Clear the ones safeLink rejects.
+// The LIKE prefilter keeps this cheap: nearly every link is http(s).
+// Feeds whose feed_link is unsafe are left alone (it can't be blanked under
+// the unique constraint, never fetches, and the UI won't link it).
+func m15_clear_unsafe_links(tx *sql.Tx) error {
+	for _, table := range []string{"items", "feeds"} {
+		rows, err := tx.Query(`select id, link from ` + table + `
+			where link != '' and link not like 'http://%' and link not like 'https://%'`)
+		if err != nil {
+			return err
+		}
+		var ids []int64
+		for rows.Next() {
+			var id int64
+			var link string
+			if err := rows.Scan(&id, &link); err != nil {
+				rows.Close()
+				return err
+			}
+			if safeLink(link) == "" {
+				ids = append(ids, id)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return err
+		}
+		rows.Close()
+		for _, id := range ids {
+			if _, err := tx.Exec(`update `+table+` set link = '' where id = ?`, id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

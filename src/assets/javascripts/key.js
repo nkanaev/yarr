@@ -34,9 +34,10 @@ var helperFunctions = {
 var keyColumns = ['feeds', 'items', 'article']
 var shortcutFunctions = {
   openItemLink: function() {
-    if (vm.itemSelectedDetails && vm.itemSelectedDetails.link) {
+    var link = vm.itemSelectedDetails && safeLink(vm.itemSelectedDetails.link)
+    if (link) {
       vm.noteOpened(vm.itemSelectedDetails.id)
-      window.open(vm.itemSelectedDetails.link, '_blank', 'noopener,noreferrer')
+      window.open(link, '_blank', 'noopener,noreferrer')
     }
   },
   copyItemLink: function() {

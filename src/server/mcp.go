@@ -605,6 +605,9 @@ func (s *Server) toolSubscribe(args json.RawMessage) map[string]interface{} {
 	}
 
 	feed := s.db.CreateFeed(result.Feed.Title, "", result.Feed.SiteURL, result.FeedLink, a.FolderID)
+	if feed == nil {
+		return textResult("couldn't save the feed "+result.FeedLink, true)
+	}
 	items := worker.ConvertItems(result.Feed.Items, *feed)
 	if len(items) > 0 {
 		s.db.CreateItems(items)

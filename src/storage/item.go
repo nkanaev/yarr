@@ -155,7 +155,7 @@ func (s *Storage) CreateItems(items []Item) bool {
 				?, ?
 			)
 			on conflict (feed_id, guid) do nothing`,
-			item.GUID, item.FeedId, item.Title, item.Link, item.Date,
+			item.GUID, item.FeedId, item.Title, safeLink(item.Link), item.Date,
 			item.Content, item.MediaLinks,
 			now, status,
 		)
