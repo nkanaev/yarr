@@ -956,7 +956,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <p class="health-note" id="health-autoread-note" v-if="g.key == 'skipped'">Auto-read keeps a feed but marks what it brings read, its unread backlog included.</p>
+                            <p class="health-note" id="health-autoread-note" v-if="g.key == 'skipped'">Auto-read keeps a feed but marks what it brings read, its unread backlog included. You can undo it for 10 seconds.</p>
                             <ul class="health-list">
                                 <li class="health-row" v-for="r in g.rows" :key="r.feed.id">
                                     <div class="health-text">
@@ -1205,7 +1205,7 @@
                     <div class="dropdown-divider" role="separator"></div>
                     <button class="dropdown-item text-danger" role="menuitem" @click="runContextAction(deleteFeed)">
                         <span class="icon mr-1">{% inline "trash.svg" %}</span>
-                        Delete
+                        Unsubscribe
                     </button>
                 </template>
                 <template v-else>

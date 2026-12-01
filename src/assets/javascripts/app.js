@@ -640,6 +640,8 @@ function rootComponent() { return {
       'feedHealthDays': 60,
       'feedHealthFailed': false,
       'feedHealthLoading': false,
+      // Skipped feeds whose Auto-read is waiting out its undo window
+      'feedHealthAutoReadPending': [],
       'filterDraft': {action: 'read', keyword: '', feedId: null, applyNow: false},
       'feedSelected': s.feed,
       'feedListWidth': s.feed_list_width || 300,
@@ -998,6 +1000,7 @@ function rootComponent() { return {
       var skippedReady = !since || now - since >= 14 * DAY
       var ruled = {}
       this.filters.forEach(function(f) { if (!f.keyword && f.feed_id) ruled[f.feed_id] = true })
+      var pendingIds = this.feedHealthAutoReadPending
       var ago = function(t) {
         var days = Math.floor((now - t) / DAY)
         if (days < 60) return days + ' days ago'
@@ -1013,7 +1016,8 @@ function rootComponent() { return {
         if (!last) return quiet.push({feed: feed, reason: 'Never had an article', sort: 0})
         if (now - last >= 90 * DAY) return quiet.push({feed: feed, reason: 'Last new article ' + ago(last), sort: last})
         var read = h.arrived - h.unread
-        if (skippedReady && !ruled[h.feed_id] && read >= 10 && h.engaged === 0) {
+        var pendingRule = pendingIds.indexOf(h.feed_id) >= 0
+        if (skippedReady && !ruled[h.feed_id] && !pendingRule && read >= 10 && h.engaged === 0) {
           skipped.push({feed: feed, reason: read + ' read, none opened', sort: -read})
         }
       })
@@ -1526,7 +1530,7 @@ function rootComponent() { return {
         {group: 'This feed', label: 'Change feed link',       enabled: feedSel && !!cf.feed_link, run: function() { vm.updateFeedLink(vm.current.feed) }},
         {group: 'This feed', label: 'Move feed to new folder', enabled: feedSel, run: function() { vm.moveFeedToNewFolder(vm.current.feed) }},
         {group: 'This feed', label: 'Move feed out of folder', enabled: feedSel && cf.folder_id != null, run: function() { vm.moveFeedWithUndo(vm.current.feed, null) }},
-        {group: 'This feed', label: 'Delete feed',            enabled: feedSel, run: function() { vm.deleteFeed(vm.current.feed) }},
+        {group: 'This feed', label: 'Unsubscribe from feed',  enabled: feedSel, run: function() { vm.deleteFeed(vm.current.feed) }},
       ]
       var app = [
         {group: 'App', label: 'Theme: Light',               enabled: this.theme.name !== 'light', run: function() { vm.theme.name = 'light' }},
@@ -1742,18 +1746,28 @@ function rootComponent() { return {
     // Keep the feed, but out of triage: a rule with no keyword for the feed
     // auto-reads everything it brings, now and from here on. Its articles
     // still arrive in All and in search; the rule is listed under Filters.
+    // The rule waits out the same undo window as Unsubscribe: the row
+    // leaves at once, and only when the window closes is the rule made and
+    // the backlog marked read, so u or Undo leaves everything as it was.
     feedHealthAutoRead: function(feed, event) {
       var refocus = this.healthRefocus(event)
-      api.filters.create({action: 'read', keyword: '', feed_id: feed.id, apply_now: true}).then(function(filter) {
-        // a refused or failed create still answers with JSON: no rule, no success
-        if (!filter || !filter.id) throw new Error('filter not created')
-        vm.filters.push(filter)
-        refocus()
-        vm.showToast('“' + feed.title + '” now skips Unread; its unread articles were marked read. Remove the rule under Filters to stop it.', 6000)
-        vm.refreshStats().then(vm.refreshItems.bind(vm, false))
-      }).catch(function() {
-        vm.showToast('Couldn’t add the rule for “' + feed.title + '”', 5000)
-      })
+      var pending = this.feedHealthAutoReadPending
+      pending.push(feed.id)
+      var drop = function() {
+        var at = pending.indexOf(feed.id)
+        if (at >= 0) pending.splice(at, 1)
+      }
+      refocus()
+      this.showFeedUndo('Auto-reading “' + feed.title + '”', drop, function() {
+        api.filters.create({action: 'read', keyword: '', feed_id: feed.id, apply_now: true}).then(function(filter) {
+          // a refused or failed create still answers with JSON: no rule, no success
+          if (!filter || !filter.id) throw new Error('filter not created')
+          vm.filters.push(filter)
+          vm.refreshStats().then(vm.refreshItems.bind(vm, false))
+        }).catch(function() {
+          vm.showToast('Couldn’t add the rule for “' + feed.title + '”', 5000)
+        }).finally(drop)
+      }, 10000)
     },
     // See a listed feed for yourself: close Settings onto it.
     feedHealthOpen: function(feed) {

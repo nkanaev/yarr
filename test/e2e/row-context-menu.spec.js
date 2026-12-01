@@ -31,7 +31,7 @@ test('row menu: a feed gets its own items under the shared header and Mark read'
   await expect(menu(page)).toHaveAccessibleName('Actions for Feed A')
   await expect(menu(page).getByRole('menuitem').first()).toHaveText('Mark 3 read')
   await expect(menu(page).getByRole('menuitem').first()).toBeFocused()
-  for (const name of ['Website', 'Feed link', 'Rename', 'Change link', 'Move out of folder', 'New folder', 'Delete']) {
+  for (const name of ['Website', 'Feed link', 'Rename', 'Change link', 'Move out of folder', 'New folder', 'Unsubscribe']) {
     await expect(menu(page).getByRole('menuitem', { name })).toHaveCount(1)
   }
 })

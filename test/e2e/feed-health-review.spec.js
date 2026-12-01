@@ -11,6 +11,7 @@ test('feed health: auto-read says so when the server makes no rule', async ({ pa
     vm.filters = []
     api.filters.create = function () { return Promise.resolve({ error: 'Filter needs an action, and a keyword or a feed.' }) }
     vm.feedHealthAutoRead({ id: 9, title: 'Firehose' })
+    vm.runFeedUndoCommit()
   })
   await expect(page.locator('.app-toast')).toContainText('Couldn’t add the rule for “Firehose”')
   expect(await page.evaluate(() => vm.filters.length)).toBe(0)
@@ -156,4 +157,19 @@ test('row menu: the ⋯ button says it opens a menu, and whether it is open', as
   await expect(more).toHaveAttribute('aria-expanded', 'false')
   await more.click()
   await expect(more).toHaveAttribute('aria-expanded', 'true')
+})
+
+// Decision on #312: Auto-read waits out the same undo window as Unsubscribe.
+test('feed health: u undoes an auto-read before any rule is made', async ({ page }) => {
+  const section = await openHealth(page)
+  await page.evaluate(() => {
+    window.__made = 0
+    api.filters.create = function (f) { window.__made++; return Promise.resolve(Object.assign({ id: 5 }, f)) }
+  })
+  await section.getByRole('button', { name: 'Auto-read Firehose' }).click()
+  await expect(section).not.toContainText('Firehose')
+  await expect(page.locator('.app-toast')).toContainText('Auto-reading “Firehose”')
+  await page.keyboard.press('u')
+  await expect(section).toContainText('Firehose')
+  expect(await page.evaluate(() => window.__made)).toBe(0)
 })
