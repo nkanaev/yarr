@@ -17,6 +17,11 @@ type Feed struct {
 }
 
 func (s *Storage) CreateFeed(title, description, link, feedLink string, folderId *int64) *Feed {
+	if !safeFeedLink(feedLink) {
+		log.Printf("refusing feed with unsafe link %q", feedLink)
+		return nil
+	}
+	link = safeLink(link)
 	if title == "" {
 		title = feedLink
 	}
@@ -72,6 +77,9 @@ func (s *Storage) UpdateFeedFolder(feedId int64, newFolderId *int64) bool {
 }
 
 func (s *Storage) UpdateFeedLink(feedId int64, newLink string) bool {
+	if !safeFeedLink(newLink) {
+		return false
+	}
 	_, err := s.db.Exec(`update feeds set feed_link = ? where id = ?`, newLink, feedId)
 	return err == nil
 }

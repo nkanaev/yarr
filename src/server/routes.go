@@ -396,6 +396,10 @@ func (s *Server) handleFeedList(c *router.Context) {
 				result.FeedLink,
 				form.FolderID,
 			)
+			if feed == nil {
+				c.JSON(http.StatusOK, map[string]string{"status": "notfound"})
+				return
+			}
 			items := worker.ConvertItems(result.Feed.Items, *feed)
 			if len(items) > 0 {
 				s.db.CreateItems(items)
@@ -447,7 +451,10 @@ func (s *Server) handleFeed(c *router.Context) {
 		}
 		if link, ok := body["feed_link"]; ok {
 			if reflect.TypeOf(link).Kind() == reflect.String {
-				s.db.UpdateFeedLink(id, link.(string))
+				if !s.db.UpdateFeedLink(id, link.(string)) {
+					c.Out.WriteHeader(http.StatusBadRequest)
+					return
+				}
 			}
 		}
 		c.Out.WriteHeader(http.StatusOK)

@@ -182,14 +182,14 @@
                         <h2 class="triage-card-title">{{ currentCard.title || 'untitled' }}</h2>
                         <div class="triage-card-excerpt" :class="readingFontClass" v-if="!cardExpanded && cardExcerpt" tabindex="0" role="region" aria-label="Preview">{{ cardExcerpt }}</div>
                         <figure class="triage-card-image m-0" v-else-if="!cardExpanded && cardImage"><img :src="cardImage.src" :alt="cardCaption && cardCaption === cardImage.alt ? '' : cardImage.alt" referrerpolicy="no-referrer" decoding="async" draggable="false" @load="$event.target.naturalWidth <= 2 && (cardImageFailed = $event.target.src)" @error="cardImageFailed = $event.target.src"><figcaption class="triage-card-caption" v-if="cardCaption">{{ cardCaption }}</figcaption></figure>
-                        <div class="triage-card-excerpt triage-card-empty" v-else-if="!currentCard.content">No preview in the feed.<span v-if="currentCard.link"><span class="hint-touch"> Open the original to read it.</span><span class="hint-pointer"> Press <kbd>o</kbd> to open the original.</span></span></div>
+                        <div class="triage-card-excerpt triage-card-empty" v-else-if="!currentCard.content">No preview in the feed.<span v-if="safeLink(currentCard.link)"><span class="hint-touch"> Open the original to read it.</span><span class="hint-pointer"> Press <kbd>o</kbd> to open the original.</span></span></div>
                         <div class="triage-card-body" :class="readingFontClass" v-else-if="cardExpanded" v-html="currentCard.content"></div>
                         <div class="triage-card-excerpt triage-card-empty" v-else>No text in the feed’s preview.</div>
                         <div class="triage-card-footer">
-                            <span class="triage-card-hint" v-if="!currentCard.content"><a :href="currentCard.link" v-if="currentCard.link" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" @click.stop="noteOpened(currentCard.id)">Open original</a></span>
+                            <span class="triage-card-hint" v-if="!currentCard.content"><a :href="safeLink(currentCard.link)" v-if="safeLink(currentCard.link)" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" @click.stop="noteOpened(currentCard.id)">Open original</a></span>
                             <span class="triage-card-hint" v-else-if="!cardExpanded"><span class="hint-touch">tap to read here</span><span class="hint-pointer">Enter to read here</span></span>
                             <span class="triage-card-hint" v-else>
-                                <a :href="currentCard.link" v-if="currentCard.link" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" @click.stop="noteOpened(currentCard.id)">Open original</a><span class="hint-pointer"> · Esc to go back</span>
+                                <a :href="safeLink(currentCard.link)" v-if="safeLink(currentCard.link)" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" @click.stop="noteOpened(currentCard.id)">Open original</a><span class="hint-pointer"> · Esc to go back</span>
                             </span>
                             <span class="triage-card-counter">{{ cardIndex + 1 }} of {{ cardItems.length }}</span>
                         </div>
@@ -638,7 +638,7 @@
                      match the Copy Link button beside it. -->
                 <a class="toolbar-item reader-secondary d-none d-md-inline-flex"
                    :class="{disabled: !itemSelectedDetails.link}"
-                   :href="itemSelectedDetails.link || null"
+                   :href="safeLink(itemSelectedDetails.link) || null"
                    :aria-disabled="!itemSelectedDetails.link"
                    rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" title="Open Link (o)" aria-label="Open original link in a new tab" aria-keyshortcuts="o"
                    @click="itemSelectedDetails.link && noteOpened(itemSelectedDetails.id)">
@@ -690,7 +690,7 @@
                     </button>
                     <a class="dropdown-item"
                        :class="{disabled: !itemSelectedDetails.link}"
-                       :href="itemSelectedDetails.link || null"
+                       :href="safeLink(itemSelectedDetails.link) || null"
                        :aria-disabled="!itemSelectedDetails.link"
                        rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer"
                        @click="itemSelectedDetails.link && noteOpened(itemSelectedDetails.id)">
@@ -1169,15 +1169,15 @@
                 </button>
                 <div class="dropdown-divider" role="separator"></div>
                 <template v-if="contextMenu.feed">
-                    <a class="dropdown-item" role="menuitem" :href="contextMenu.feed.link" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" v-if="contextMenu.feed.link" @click="closeContextMenu()">
+                    <a class="dropdown-item" role="menuitem" :href="safeLink(contextMenu.feed.link)" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" v-if="safeLink(contextMenu.feed.link)" @click="closeContextMenu()">
                         <span class="icon mr-1">{% inline "globe.svg" %}</span>
                         Website
                     </a>
-                    <a class="dropdown-item" role="menuitem" :href="contextMenu.feed.feed_link" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" v-if="contextMenu.feed.feed_link" @click="closeContextMenu()">
+                    <a class="dropdown-item" role="menuitem" :href="safeLink(contextMenu.feed.feed_link)" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" v-if="safeLink(contextMenu.feed.feed_link)" @click="closeContextMenu()">
                         <span class="icon mr-1">{% inline "rss.svg" %}</span>
                         Feed link
                     </a>
-                    <div class="dropdown-divider" role="separator" v-if="contextMenu.feed.link || contextMenu.feed.feed_link"></div>
+                    <div class="dropdown-divider" role="separator" v-if="safeLink(contextMenu.feed.link) || safeLink(contextMenu.feed.feed_link)"></div>
                     <button class="dropdown-item" role="menuitem" @click="runContextAction(renameFeed)">
                         <span class="icon mr-1">{% inline "edit.svg" %}</span>
                         Rename
