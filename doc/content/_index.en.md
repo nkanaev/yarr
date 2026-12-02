@@ -32,7 +32,7 @@ Hassle-free feed management.
 - Feed formats: Atom, RSS, RDF and JSON
 - OPML import/export
 - Background feed scheduler
-- Fever-compatible API for third-party mobile apps
+- Fever and Google Reader (GReader) compatible APIs for third-party apps (GReader base URL: `<yarr-url>/greader`, requires login credentials to be set)
 - REST API for scripting and automation
 
 Private by design. Secure without extra work.

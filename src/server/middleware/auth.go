@@ -75,6 +75,11 @@ func StringsEqual(p1, p2 string) bool {
 	return subtle.ConstantTimeCompare([]byte(p1), []byte(p2)) == 1
 }
 
+// Sign returns a hex HMAC-SHA256 of msg keyed with key.
+func Sign(msg, key string) string {
+	return secret(msg, key)
+}
+
 func secret(msg, key string) string {
 	mac := hmac.New(sha256.New, []byte(key))
 	mac.Write([]byte(msg))

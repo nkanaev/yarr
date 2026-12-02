@@ -14,6 +14,10 @@ type AuthProvider interface {
 	Authenticate(rw http.ResponseWriter, username, password string) bool
 	Logout(rw http.ResponseWriter)
 	FeverAPIKey(request *http.Request) string
+	// CheckCredentials verifies a username/password pair without side effects.
+	CheckCredentials(username, password string) bool
+	// Sign returns a keyed signature of msg that only this provider can produce.
+	Sign(msg string) string
 }
 
 type localAuth struct {
@@ -49,4 +53,15 @@ func (a *localAuth) Logout(rw http.ResponseWriter) {
 func (a *localAuth) FeverAPIKey(r *http.Request) string {
 	md5HashValue := md5.Sum(fmt.Appendf(nil, "%s:%s", a.Username, a.Password))
 	return fmt.Sprintf("%x", md5HashValue[:])
+}
+
+func (a *localAuth) CheckCredentials(username, password string) bool {
+	// evaluate both comparisons to avoid leaking which one failed
+	userOK := middleware.StringsEqual(username, a.Username)
+	passOK := middleware.StringsEqual(password, a.Password)
+	return userOK && passOK
+}
+
+func (a *localAuth) Sign(msg string) string {
+	return middleware.Sign(msg, a.Password)
 }
