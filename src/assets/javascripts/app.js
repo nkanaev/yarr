@@ -986,9 +986,18 @@ function rootComponent() { return {
       return this.instapaperTokenEnv || this.instapaperTokenSet ||
         (!!this.instapaperUsername && this.instapaperPasswordSet)
     },
+    // In triage a plain toast docks in the action line, where the swipe undo
+    // sits, instead of floating over Star, Listen and the legend. It takes
+    // the slot while it shows; an undo waiting there steps aside, paused.
+    // Over a dialog or the palette it floats as usual, above them.
+    toastDocked: function() {
+      return !!(this.toast && this.cardMode && this.currentCard &&
+        !this.settings && !this.promptModal && !this.paletteOpen)
+    },
     // the persistent live region's text: whichever toast is showing
     liveStatus: function() {
       if (this.feedUndo) return this.feedUndo.label + '. Press u to undo.'
+      if (this.toastDocked) return this.toast.text
       if (this.cardUndo) return this.cardUndoLabel
       return this.toast ? this.toast.text : ''
     },
@@ -1167,6 +1176,11 @@ function rootComponent() { return {
     },
   },
   watch: {
+    // the undo hidden under a docked toast keeps its full window for after
+    'toastDocked': function(docked) {
+      if (docked) this.pauseCardUndo()
+      else this.resumeCardUndo()
+    },
     'appLayoutClasses': {
       immediate: true,
       handler: function(classes) {

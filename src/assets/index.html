@@ -203,12 +203,16 @@
                     <div class="card-view-action" id="card-action-indicator"></div>
                     <!-- undo last swipe; on the done screen it floats in the thumb zone -->
                     <transition name="undo">
-                        <div class="card-undo-toast" :class="{floating: cardDone}" v-if="cardUndo"
+                        <div class="card-undo-toast" :class="{floating: cardDone}" v-if="cardUndo && !toastDocked"
                              @mouseenter="pauseCardUndo()" @mouseleave="resumeCardUndo()"
                              @focusin="pauseCardUndo()" @focusout="resumeCardUndo()">
                             <span class="card-undo-label">{{ cardUndoLabel }}</span>
                             <button type="button" class="card-undo-btn" @click="undoCardAction()" aria-keyshortcuts="u">Undo<kbd class="toast-kbd d-none d-md-inline-flex">u</kbd></button>
                         </div>
+                    </transition>
+                    <!-- a plain toast docks here too, never over Star or Listen -->
+                    <transition name="undo">
+                        <div class="app-toast app-toast-docked" v-if="toastDocked">{{ toast.text }}</div>
                     </transition>
                 </div>
                 <!-- writes waiting to reach the server: in the flow above the
@@ -1072,7 +1076,7 @@
         <!-- names the column j/k now act on, as h/l (or a click) move it -->
         <div class="sr-only" aria-live="polite">{{ keyColumnAnnouncement }}</div>
         <transition name="toast">
-            <div class="app-toast" v-if="toast">{{ toast.text }}</div>
+            <div class="app-toast" v-if="toast && !toastDocked">{{ toast.text }}</div>
         </transition>
         <!-- writes waiting to reach the server (outbox.js); triage shows its
              own copy above the verbs. One persistent chip, not a toast per
