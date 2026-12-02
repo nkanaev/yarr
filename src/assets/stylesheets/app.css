@@ -2244,6 +2244,14 @@ kbd + kbd { margin-left: .2em; }
 @media (pointer: fine) {
   .card-undo-toast:not(.floating) .card-undo-btn { min-height: 36px; }
 }
+/* a plain toast in the same slot: the same pill, in the flow, not fixed */
+.app-toast.app-toast-docked {
+  position: static;
+  transform: none;
+  justify-self: center;
+  align-self: center;
+  z-index: auto;
+}
 .card-undo-toast.floating {
   position: fixed;
   left: 50%;
