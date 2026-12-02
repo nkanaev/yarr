@@ -9,6 +9,11 @@ module.exports = defineConfig({
   testDir: '.',
   timeout: 30_000,
   expect: { timeout: 10_000 },
+  // Every spec shares one server and one DB, and the app saves the selected
+  // feed and filter to it. Two workers in CI let one test's saved selection
+  // land while another loads (the phone feed-actions test flaked on this), so
+  // CI runs one test at a time. GitHub Actions sets CI.
+  workers: process.env.CI ? 1 : undefined,
   use: { baseURL, trace: 'on-first-retry' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // Only manage the server when we weren't handed one.
