@@ -58,6 +58,9 @@ type OutpostVerifier struct {
 	// process holding no token but not one replaying a token a sibling
 	// service was handed.
 	Hosts []string
+	// unpinned logs, once, the host the first unpinned token was for, so
+	// the warning names the value to set.
+	unpinned sync.Once
 
 	Client *http.Client
 	now    func() time.Time
@@ -198,6 +201,10 @@ func (v *OutpostVerifier) audienceOK(r *http.Request, auds []string) bool {
 			continue
 		}
 		if len(v.Hosts) == 0 {
+			v.unpinned.Do(func() {
+				log.Printf("warning: $YARR_OUTPOST_HOSTS is unset, so yarr accepted an Outpost token for whichever host the request named (%s). "+
+					"A sibling app behind the same gateway could replay its own token as you. If %s is yarr's name, set YARR_OUTPOST_HOSTS=%s", host, host, host)
+			})
 			return true
 		}
 		for _, h := range v.Hosts {
