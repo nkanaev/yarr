@@ -695,6 +695,20 @@ select.form-control:not([multiple]):not([size]) {
   background-color: var(--surface-raised);
   border-radius: var(--radius-control);
 }
+/* ...in a gutter of its own: the body keeps a right column the width of the
+   close, and the close floats out into it, so nothing that scrolls under it
+   (a description, an input) is ever covered */
+.custom-modal .modal-body:has(> .modal-close) {
+  padding-right: 3rem;
+}
+.custom-modal .modal-body > .modal-close {
+  margin-right: -2.5rem !important;
+}
+/* links inside running text: the underline marks them, not colour alone */
+.custom-modal p a:not(.btn):not(.text-decoration-none) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 @media (max-width: 480px) {
   .custom-modal .modal-dialog { margin-top: 1rem; margin-bottom: 1rem; }
   .custom-modal .modal-content { max-height: calc(100dvh - 2rem); }
@@ -2436,6 +2450,12 @@ body[data-motion="reduce"] *::after {
   .custom-modal .modal-close {
     min-width: 44px;
     min-height: 44px;
+  }
+  .custom-modal .modal-body:has(> .modal-close) {
+    padding-right: 3.5rem;
+  }
+  .custom-modal .modal-body > .modal-close {
+    margin-right: -3rem !important;
   }
   .custom-modal .form-control,
   .custom-modal .btn,
