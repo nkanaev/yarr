@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { useSignal } from "@preact/signals";
-import type { Item } from "../api-types";
 import api from "../api";
 import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
+import type { AppItemList } from "../models/itemlist";
 import { dateTimeString, to } from "../utils";
 import Dropdown from "./Dropdown";
 import Icon from "./Icon";
@@ -16,35 +16,20 @@ export interface ColumnItemViewHandle {
 }
 
 interface ColumnItemProps {
-  item: Item | null;
+  itemList: AppItemList;
   registry: AppRegistry;
   settings: AppSettings;
   handleRef: { current: ColumnItemViewHandle | null };
-  onToggleStarred: (item: Item) => void;
-  onToggleRead: (item: Item) => void;
-  onNavigate: (dir: number) => void;
-  canPrev: boolean;
-  canNext: boolean;
-  onClose: () => void;
 }
 
-export default function ColumnItemView({
-  item,
-  registry,
-  settings,
-  handleRef,
-  onToggleStarred,
-  onToggleRead,
-  onNavigate,
-  canPrev,
-  canNext,
-  onClose,
-}: ColumnItemProps) {
+export default function ColumnItemView({ itemList, registry, settings, handleRef }: ColumnItemProps) {
   const { t } = useI18n();
   const isFullscreen = useSignal(false);
   const readabilityContent = useSignal("");
   const loadingReadability = useSignal(false);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  const item = itemList.item.details.value;
 
   // latest article id, used to drop stale readability responses
   const itemIdRef = useRef<number | null>(null);
@@ -121,7 +106,7 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("mark_starred")}
-            onClick={() => onToggleStarred(item)}>
+            onClick={() => itemList.item.toggle(item, "starred")}>
             <Icon name={item.status === "starred" ? "star-full" : "star"} />
           </button>
         </Tooltip>
@@ -130,7 +115,7 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("mark_unread")}
-            onClick={() => onToggleRead(item)}>
+            onClick={() => itemList.item.toggle(item, "unread")}>
             <Icon name={item.status === "unread" ? "circle-full" : "circle"} />
           </button>
         </Tooltip>
@@ -224,8 +209,8 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("previous_article")}
-            onClick={() => onNavigate(-1)}
-            disabled={!canPrev}>
+            onClick={() => itemList.navigate(-1)}
+            disabled={!itemList.canPrev.value}>
             <Icon name="chevron-left" />
           </button>
         </Tooltip>
@@ -234,8 +219,8 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("next_article")}
-            onClick={() => onNavigate(1)}
-            disabled={!canNext}>
+            onClick={() => itemList.navigate(1)}
+            disabled={!itemList.canNext.value}>
             <Icon name="chevron-right" />
           </button>
         </Tooltip>
@@ -253,7 +238,7 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("close_article")}
-            onClick={onClose}>
+            onClick={() => (itemList.selectedId.value = null)}>
             <Icon name="x" />
           </button>
         </Tooltip>

@@ -126,24 +126,12 @@ export default function App() {
         handleRef={feedListRef}
         onShowShortcuts={() => (showModal.value = "shortcuts")}
       />
-      <ColumnItemList
+      <ColumnItemList settings={settings} registry={registry} itemList={itemList} />
+      <ColumnItemView
         settings={settings}
         registry={registry}
         itemList={itemList}
-        itemSelected={itemList.selectedId}
-        onMarkAllRead={itemList.markAllRead}
-      />
-      <ColumnItemView
-        item={itemModel.details.value}
-        registry={registry}
-        settings={settings}
         handleRef={itemViewRef}
-        onToggleStarred={item => itemModel.toggle(item, "starred")}
-        onToggleRead={item => itemModel.toggle(item, "unread")}
-        onNavigate={dir => itemList.navigate(dir)}
-        canPrev={itemList.canPrev.value}
-        canNext={itemList.canNext.value}
-        onClose={() => (itemList.selectedId.value = null)}
       />
       <Modal open={showModal.value !== ""} onHide={() => (showModal.value = "")}>
         <button

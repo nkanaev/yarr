@@ -1,4 +1,3 @@
-import type { Signal } from "@preact/signals";
 import { useComputed } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import api from "../api";
@@ -20,8 +19,6 @@ interface ColumnItemListProps {
   settings: AppSettings;
   registry: AppRegistry;
   itemList: AppItemList;
-  itemSelected: Signal<number | null>;
-  onMarkAllRead: () => void;
 }
 
 interface RowProps {
@@ -59,13 +56,7 @@ function Row({ item, selected, feedTitle, language, onSelect }: RowProps) {
   );
 }
 
-export default function ColumnItemList({
-  settings,
-  registry,
-  itemList,
-  itemSelected,
-  onMarkAllRead,
-}: ColumnItemListProps) {
+export default function ColumnItemList({ settings, registry, itemList }: ColumnItemListProps) {
   const { t } = useI18n();
 
   const currentFeed = useComputed(() => {
@@ -113,7 +104,7 @@ export default function ColumnItemList({
 
   // Reveal the selected item
   useEffect(() => {
-    if (itemSelected.value === null) return;
+    if (itemList.selectedId.value === null) return;
     const timer = setTimeout(() => {
       const el = itemListRef.current;
       if (!el) return;
@@ -121,7 +112,7 @@ export default function ColumnItemList({
       if (selected) scrollto(selected, el);
     }, 0);
     return () => clearTimeout(timer);
-  }, [itemSelected.value]);
+  }, [itemList.selectedId.value]);
 
   // Reset scroll when the item query changes
   useEffect(() => {
@@ -281,7 +272,7 @@ export default function ColumnItemList({
               type="button"
               className="c-button-pill"
               aria-label={t("mark_all_read")}
-              onClick={onMarkAllRead}>
+              onClick={() => itemList.markAllRead()}>
               <Icon name="check" />
             </button>
           </Tooltip>
@@ -320,10 +311,10 @@ export default function ColumnItemList({
           <Row
             key={item.id}
             item={item}
-            selected={itemSelected.value === item.id}
+            selected={itemList.selectedId.value === item.id}
             feedTitle={registry.feedsById.value[item.feed_id]?.title}
             language={settings.values.language.value}
-            onSelect={id => (itemSelected.value = id)}
+            onSelect={id => (itemList.selectedId.value = id)}
           />
         ))}
         {(itemList.hasMore.value || itemList.loading.value) && (
