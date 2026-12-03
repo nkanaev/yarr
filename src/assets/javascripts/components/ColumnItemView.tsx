@@ -111,7 +111,7 @@ export default function ColumnItemView({
         "is-fullscreen": isFullscreen.value,
       })}
       style={{ minWidth: 0 }}>
-      <div className="px-2 py-1 d-flex gap-1 align-items-center">
+      <div className="c-item-toolbar px-2 py-1 d-flex gap-1 align-items-center border-bottom">
         <Tooltip label={t("mark_starred")}>
           <button
             type="button"
