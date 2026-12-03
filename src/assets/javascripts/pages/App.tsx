@@ -132,6 +132,7 @@ export default function App() {
         registry={registry}
         itemList={itemList}
         handleRef={itemViewRef}
+        show={isTwoColumn ? "none" : "full"}
       />
       <Modal open={showModal.value !== ""} onHide={() => (showModal.value = "")}>
         <button

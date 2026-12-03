@@ -20,9 +20,16 @@ interface ColumnItemProps {
   registry: AppRegistry;
   settings: AppSettings;
   handleRef: { current: ColumnItemViewHandle | null };
+  show: "full" | "inline" | "none";
 }
 
-export default function ColumnItemView({ itemList, registry, settings, handleRef }: ColumnItemProps) {
+export default function ColumnItemView({
+  itemList,
+  registry,
+  settings,
+  handleRef,
+  show,
+}: ColumnItemProps) {
   const { t } = useI18n();
   const isFullscreen = useSignal(false);
   const readabilityContent = useSignal("");
@@ -73,11 +80,17 @@ export default function ColumnItemView({ itemList, registry, settings, handleRef
     };
   }, [handleRef, toggleReadability]);
 
-  if (settings.values.layout.value === "2column") return null;
+  if (show === "none") return null;
+
+  const heightClass = show === "inline" ? "" : "vh-100";
 
   if (!item)
     return (
-      <div id="col-item" className="vh-100 d-flex flex-column w-100" style={{ minWidth: 0 }} />
+      <div
+        id="col-item"
+        className={`${heightClass} d-flex flex-column w-100`}
+        style={{ minWidth: 0 }}
+      />
     );
 
   const feedId = item.feed_id;
@@ -98,7 +111,9 @@ export default function ColumnItemView({ itemList, registry, settings, handleRef
   return (
     <div
       id="col-item"
-      className={`vh-100 d-flex flex-column w-100 ${isFullscreen.value ? "is-fullscreen" : ""}`}
+      className={`${heightClass} d-flex flex-column w-100 ${
+        isFullscreen.value ? "is-fullscreen" : ""
+      }`}
       style={{ minWidth: 0 }}>
       <div className="px-2 py-1 d-flex gap-1 align-items-center">
         <Tooltip label={t("mark_starred")}>

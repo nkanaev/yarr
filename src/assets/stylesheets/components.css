@@ -213,6 +213,19 @@
   /* TODO: implement ui states: default / hover / [aria-checked=true] */
 }
 
+.c-listwrap {
+  .c-listitem[aria-checked="true"] {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .c-listbody {
+    border: 1px solid var(--v-border-color);
+    border-bottom-left-radius: var(--bs-border-radius);
+    border-bottom-right-radius: var(--bs-border-radius);
+  }
+}
+
 .m-n2 {
   margin: -0.5rem !important;
 }

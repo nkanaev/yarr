@@ -14,6 +14,8 @@ import Tooltip from "./Tooltip";
 import RelativeTime from "./RelativeTime";
 import DropdownFeed from "./DropdownFeed";
 import DropdownFolder from "./DropdownFolder";
+import ColumnItemView from "./ColumnItemView";
+import type { ColumnItemViewHandle } from "./ColumnItemView";
 import { showToast } from "./Toast";
 
 interface ColumnItemListProps {
@@ -27,6 +29,13 @@ interface RowProps {
   selected: Signal<number | null>;
   feedTitle?: string;
   language: string;
+}
+
+interface RowExpandableProps extends RowProps {
+  itemList: AppItemList;
+  registry: AppRegistry;
+  settings: AppSettings;
+  handleRef: { current: ColumnItemViewHandle | null };
 }
 
 function Row({ item, selected, feedTitle, language }: RowProps) {
@@ -56,7 +65,16 @@ function Row({ item, selected, feedTitle, language }: RowProps) {
   );
 }
 
-function RowExpandable({ item, selected, feedTitle, language }: RowProps) {
+function RowExpandable({
+  item,
+  selected,
+  feedTitle,
+  language,
+  itemList,
+  registry,
+  settings,
+  handleRef,
+}: RowExpandableProps) {
   const { t } = useI18n();
 
   return (
@@ -84,7 +102,17 @@ function RowExpandable({ item, selected, feedTitle, language }: RowProps) {
         </div>
         <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
       </div>
-      {selected.value === item.id && <div className="c-listbody">article goes here</div>}
+      {selected.value === item.id && (
+        <div className="c-listbody">
+          <ColumnItemView
+            itemList={itemList}
+            registry={registry}
+            settings={settings}
+            handleRef={handleRef}
+            show="inline"
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -117,10 +145,10 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
   };
 
   const isTwoColumn = settings.values.layout.value === "2column";
-  const ItemRow = isTwoColumn ? RowExpandable : Row;
 
   const itemListRef = useRef<HTMLDivElement>(null);
   const spinnerRef = useRef<HTMLDivElement>(null);
+  const itemViewRef = useRef<ColumnItemViewHandle>(null);
 
   // Load the next page when the loading indicator enters the viewport.
   // Re-runs after each page so short lists keep filling the column.
@@ -341,15 +369,29 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
         id="item-list-scroll"
         ref={itemListRef}
         className="d-flex flex-column p-2 overflow-auto border-top flex-grow-1 gap-1">
-        {itemList.items.value.map(item => (
-          <ItemRow
-            key={item.id}
-            item={item}
-            selected={itemList.selectedId}
-            feedTitle={registry.feedsById.value[item.feed_id]?.title}
-            language={settings.values.language.value}
-          />
-        ))}
+        {itemList.items.value.map(item =>
+          isTwoColumn ? (
+            <RowExpandable
+              key={item.id}
+              item={item}
+              selected={itemList.selectedId}
+              feedTitle={registry.feedsById.value[item.feed_id]?.title}
+              language={settings.values.language.value}
+              itemList={itemList}
+              registry={registry}
+              settings={settings}
+              handleRef={itemViewRef}
+            />
+          ) : (
+            <Row
+              key={item.id}
+              item={item}
+              selected={itemList.selectedId}
+              feedTitle={registry.feedsById.value[item.feed_id]?.title}
+              language={settings.values.language.value}
+            />
+          ),
+        )}
         {(itemList.hasMore.value || itemList.loading.value) && (
           <div
             ref={spinnerRef}
