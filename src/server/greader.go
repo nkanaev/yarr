@@ -512,6 +512,7 @@ type grItem struct {
 	Author        string   `json:"author"`
 	Categories    []string `json:"categories"`
 	Alternate     []grLink `json:"alternate"`
+	Canonical     []grLink `json:"canonical"` // Fluent Reader reads the link from here
 	Enclosure     []grLink `json:"enclosure,omitempty"`
 	Summary       struct {
 		Direction string `json:"direction"`
@@ -544,6 +545,7 @@ func (s *Server) grBuildItems(r *http.Request, items []model.Item) []grItem {
 		gi.Summary.Direction = "ltr"
 		gi.Summary.Content = item.Content
 		gi.Alternate = []grLink{{Href: item.Link, Type: "text/html"}}
+		gi.Canonical = []grLink{{Href: item.Link}}
 		for _, media := range item.MediaLinks {
 			gi.Enclosure = append(gi.Enclosure, grLink{Href: media.URL, Type: media.Type})
 		}

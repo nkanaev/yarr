@@ -217,6 +217,9 @@ func TestGReaderStreamContentsCategories(t *testing.T) {
 			}
 			return false
 		}
+		if len(it.Canonical) != 1 || len(it.Alternate) != 1 {
+			t.Fatalf("expected canonical and alternate links: %+v", it)
+		}
 		if it.Title == "starred" && !(has(grStateRead) && has(grStateStarred)) {
 			t.Fatalf("starred item categories: %v", it.Categories)
 		}
