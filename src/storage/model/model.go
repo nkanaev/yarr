@@ -67,15 +67,18 @@ type CreateFeedParams struct {
 }
 
 type Item struct {
-	Id         int64      `json:"id"`
-	GUID       string     `json:"guid"`
-	FeedId     int64      `json:"feed_id"`
-	Title      string     `json:"title"`
-	Link       string     `json:"link"`
-	Content    string     `json:"content,omitempty"`
-	Date       time.Time  `json:"date"`
-	Status     ItemStatus `json:"status"`
-	MediaLinks MediaLinks `json:"media_links"`
+	Id      int64     `json:"id"`
+	GUID    string    `json:"guid"`
+	FeedId  int64     `json:"feed_id"`
+	Title   string    `json:"title"`
+	Link    string    `json:"link"`
+	Content string    `json:"content,omitempty"`
+	Date    time.Time `json:"date"`
+	// DateArrived is when yarr first stored the item (as opposed to Date, the
+	// publication date). Only populated by ListItems; kept out of the web API.
+	DateArrived time.Time  `json:"-"`
+	Status      ItemStatus `json:"status"`
+	MediaLinks  MediaLinks `json:"media_links"`
 }
 
 type ItemStatus int
@@ -129,6 +132,10 @@ type ItemFilter struct {
 	SinceID  *int64
 	MaxID    *int64
 	Before   *time.Time
+
+	// ArrivedSince and ArrivedUntil bound the arrival time (inclusive).
+	ArrivedSince *time.Time
+	ArrivedUntil *time.Time
 }
 
 type UpdateItemParams struct {

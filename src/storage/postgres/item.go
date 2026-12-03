@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"cmp"
+	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
@@ -150,6 +151,14 @@ func listQueryPredicate(filter model.ItemFilter, newestFirst bool) (string, []an
 		cond = append(cond, fmt.Sprintf("i.date < $%d", next()))
 		args = append(args, filter.Before)
 	}
+	if filter.ArrivedSince != nil {
+		cond = append(cond, fmt.Sprintf("coalesce(i.date_arrived, i.date) >= $%d", next()))
+		args = append(args, *filter.ArrivedSince)
+	}
+	if filter.ArrivedUntil != nil {
+		cond = append(cond, fmt.Sprintf("coalesce(i.date_arrived, i.date) <= $%d", next()))
+		args = append(args, *filter.ArrivedUntil)
+	}
 
 	predicate := "true"
 	if len(cond) > 0 {
@@ -189,7 +198,7 @@ func (s *PostgresStorage) ListItems(
 		order = "i.id desc"
 	}
 
-	selectCols := "i.id, i.guid, i.feed_id, i.title, i.link, i.date, i.status, i.media_links"
+	selectCols := "i.id, i.guid, i.feed_id, i.title, i.link, i.date, i.status, i.media_links, i.date_arrived"
 	if withContent {
 		selectCols += ", i.content"
 	} else {
@@ -211,14 +220,19 @@ func (s *PostgresStorage) ListItems(
 
 	for rows.Next() {
 		var x model.Item
+		var arrived sql.NullTime
 		err = rows.Scan(
 			&x.Id, &x.GUID, &x.FeedId,
 			&x.Title, &x.Link, &x.Date,
-			&x.Status, (*MediaLinks)(&x.MediaLinks), &x.Content,
+			&x.Status, (*MediaLinks)(&x.MediaLinks), &arrived, &x.Content,
 		)
 		if err != nil {
 			log.Print(err)
 			return result
+		}
+		x.DateArrived = x.Date
+		if arrived.Valid {
+			x.DateArrived = arrived.Time
 		}
 		result = append(result, x)
 	}

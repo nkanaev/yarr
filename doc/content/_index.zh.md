@@ -32,7 +32,7 @@ description: 适用于桌面和自托管服务器的 Web Feed 聚合器。
 - Feed 格式：Atom、RSS、RDF 和 JSON
 - OPML 导入/导出
 - 后台 Feed 定时更新
-- 兼容 Fever API，支持第三方移动应用
+- 兼容 Fever API 和 Google Reader (GReader) API，支持第三方应用（GReader 地址：`<yarr-url>/greader`，需设置登录账号）
 - 用于脚本和自动化的 REST API
 
 设计即注重隐私。无需额外工作即可实现安全。
