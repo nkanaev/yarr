@@ -1,4 +1,5 @@
 import { useComputed } from "@preact/signals";
+import type { Signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import api from "../api";
 import { scrollto, to } from "../utils";
@@ -23,21 +24,20 @@ interface ColumnItemListProps {
 
 interface RowProps {
   item: Item;
-  selected: boolean;
+  selected: Signal<number | null>;
   feedTitle?: string;
   language: string;
-  onSelect: (id: number) => void;
 }
 
-function Row({ item, selected, feedTitle, language, onSelect }: RowProps) {
+function Row({ item, selected, feedTitle, language }: RowProps) {
   const { t } = useI18n();
 
   return (
     <div
       className="c-listitem d-flex flex-column user-select-none"
       role="radio"
-      aria-checked={selected}
-      onClick={() => onSelect(item.id)}>
+      aria-checked={selected.value === item.id}
+      onClick={() => (selected.value = item.id)}>
       <div
         style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
         className="d-flex align-items-center">
@@ -52,6 +52,39 @@ function Row({ item, selected, feedTitle, language, onSelect }: RowProps) {
         </small>
       </div>
       <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
+    </div>
+  );
+}
+
+function RowExpandable({ item, selected, feedTitle, language }: RowProps) {
+  const { t } = useI18n();
+
+  return (
+    <div className="c-listwrap">
+      <div
+        className="c-listitem d-flex flex-column user-select-none"
+        role="radio"
+        aria-checked={selected.value === item.id}
+        onClick={() => (selected.value = item.id)}>
+        <div
+          style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
+          className="d-flex align-items-center">
+          <Icon
+            small
+            name={item.status === "starred" ? "star-full" : "circle-full"}
+            className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
+          />
+          <div className="d-flex align-items-center flex-fill overflow-hidden">
+            <small className="text-truncate">{feedTitle}</small>
+            <small className="flex-shrink-0 mx-1 opacity-50">·</small>
+            <small className="flex-shrink-0 fst-italic">
+              <RelativeTime val={item.date} locale={language} />
+            </small>
+          </div>
+        </div>
+        <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
+      </div>
+      {selected.value === item.id && <div className="c-listbody">article goes here</div>}
     </div>
   );
 }
@@ -84,6 +117,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
   };
 
   const isTwoColumn = settings.values.layout.value === "2column";
+  const ItemRow = isTwoColumn ? RowExpandable : Row;
 
   const itemListRef = useRef<HTMLDivElement>(null);
   const spinnerRef = useRef<HTMLDivElement>(null);
@@ -308,13 +342,12 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
         ref={itemListRef}
         className="d-flex flex-column p-2 overflow-auto border-top flex-grow-1 gap-1">
         {itemList.items.value.map(item => (
-          <Row
+          <ItemRow
             key={item.id}
             item={item}
-            selected={itemList.selectedId.value === item.id}
+            selected={itemList.selectedId}
             feedTitle={registry.feedsById.value[item.feed_id]?.title}
             language={settings.values.language.value}
-            onSelect={id => (itemList.selectedId.value = id)}
           />
         ))}
         {(itemList.hasMore.value || itemList.loading.value) && (
