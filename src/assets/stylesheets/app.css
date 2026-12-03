@@ -701,7 +701,7 @@ select.form-control:not([multiple]):not([size]) {
 .custom-modal .modal-body:has(> .modal-close) {
   padding-right: 3rem;
 }
-.custom-modal .modal-body > .modal-close {
+.custom-modal .modal-body:has(> .modal-close) > .modal-close {
   margin-right: -2.5rem !important;
 }
 /* links inside running text: the underline marks them, not colour alone */
@@ -2454,7 +2454,7 @@ body[data-motion="reduce"] *::after {
   .custom-modal .modal-body:has(> .modal-close) {
     padding-right: 3.5rem;
   }
-  .custom-modal .modal-body > .modal-close {
+  .custom-modal .modal-body:has(> .modal-close) > .modal-close {
     margin-right: -3rem !important;
   }
   .custom-modal .form-control,
