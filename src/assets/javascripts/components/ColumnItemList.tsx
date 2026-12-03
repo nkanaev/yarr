@@ -46,7 +46,7 @@ function Row({ item, selected, feedTitle, language }: RowProps) {
       className="c-listitem d-flex flex-column user-select-none"
       role="radio"
       aria-checked={selected.value === item.id}
-      onClick={() => (selected.value = item.id)}>
+      onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
       <div
         style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
         className="d-flex align-items-center">
@@ -83,7 +83,7 @@ function RowExpandable({
         className="c-listitem d-flex flex-column user-select-none"
         role="radio"
         aria-checked={selected.value === item.id}
-        onClick={() => (selected.value = item.id)}>
+        onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
         <div
           style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
           className="d-flex align-items-center">
