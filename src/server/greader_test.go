@@ -14,8 +14,6 @@ import (
 	"github.com/nkanaev/yarr/src/storage/model"
 )
 
-var testIcon = model.Icon("\x89PNG\r\n\x1a\nfake")
-
 type grTestStorage struct {
 	storage.Storage
 	items      map[int64]*model.Item
@@ -71,7 +69,7 @@ func newGRTest(t *testing.T) *grTest {
 			1: {Id: 1, FeedId: 1, Title: "unread", Status: model.UNREAD, Date: time.Unix(1700000000, 0), DateArrived: time.Unix(1800000000, 0)},
 			2: {Id: 2, FeedId: 1, Title: "starred", Status: model.STARRED, Date: time.Unix(1700000000, 0)},
 		},
-		feeds:   []model.Feed{{Id: 1, FolderId: &folder, Title: "Feed", FeedLink: "http://x/feed", Link: "http://x", Icon: &testIcon}},
+		feeds:   []model.Feed{{Id: 1, FolderId: &folder, Title: "Feed", FeedLink: "http://x/feed", Link: "http://x"}},
 		folders: []model.Folder{{Id: 10, Title: "News"}},
 	}
 	server := NewServer("127.0.0.1:8000")
@@ -295,48 +293,5 @@ func TestGReaderOldestTimeFiltersByArrival(t *testing.T) {
 	if f.ArrivedSince == nil || f.ArrivedSince.Unix() != 1800000000 ||
 		f.ArrivedUntil == nil || f.ArrivedUntil.Unix() != 1900000000 {
 		t.Fatalf("unexpected filter: %+v", f)
-	}
-}
-
-func (g *grTest) subscriptionIconURL(t *testing.T) string {
-	t.Helper()
-	rec := g.do("GET", "/greader/reader/api/0/subscription/list", nil, true)
-	var resp struct {
-		Subscriptions []grSubscription `json:"subscriptions"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
-		t.Fatal(err)
-	}
-	return resp.Subscriptions[0].IconURL
-}
-
-func TestGReaderIconServedViaSignedURL(t *testing.T) {
-	g := newGRTest(t)
-	iconURL := g.subscriptionIconURL(t)
-	if !strings.HasPrefix(iconURL, "http://example.com/greader/icon/1?sig=") {
-		t.Fatalf("unexpected icon url %q", iconURL)
-	}
-
-	// clients fetch icons without the Authorization header
-	u, _ := url.Parse(iconURL)
-	rec := g.do("GET", u.Path, u.Query(), false)
-	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/png" ||
-		rec.Body.String() != string(testIcon) {
-		t.Fatalf("unexpected: %d %q %q", rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
-	}
-}
-
-func TestGReaderIconRejectsBadSignature(t *testing.T) {
-	g := newGRTest(t)
-	for _, sig := range []string{"", "deadbeef"} {
-		rec := g.do("GET", "/greader/icon/1", url.Values{"sig": {sig}}, false)
-		if rec.Code != http.StatusNotFound {
-			t.Fatalf("sig %q: expected 404, got %d", sig, rec.Code)
-		}
-	}
-	// a signature for one feed must not unlock another
-	u, _ := url.Parse(g.subscriptionIconURL(t))
-	if rec := g.do("GET", "/greader/icon/2", u.Query(), false); rec.Code != http.StatusNotFound {
-		t.Fatalf("expected 404, got %d", rec.Code)
 	}
 }

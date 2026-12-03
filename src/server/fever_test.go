@@ -302,16 +302,3 @@ func TestFeverMultipartForm(t *testing.T) {
 		t.Fatalf("expected status %v, got %v", model.READ, *f.storage.itemStatus)
 	}
 }
-
-func TestFeverFaviconDataHasNoScheme(t *testing.T) {
-	// the Fever spec's favicon "data" is "<mime>;base64,<data>", no "data:" scheme
-	icon := model.Icon("\x89PNG\r\n\x1a\nfake")
-	for name, got := range map[string]string{
-		"icon":        feverFaviconData(&icon),
-		"placeholder": feverFaviconData(nil),
-	} {
-		if strings.HasPrefix(got, "data:") || !strings.HasPrefix(got, "image/") || !strings.Contains(got, ";base64,") {
-			t.Errorf("%s: unexpected favicon data %q", name, got)
-		}
-	}
-}

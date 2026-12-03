@@ -115,10 +115,6 @@ func (s *Server) handleGReader(w http.ResponseWriter, r *http.Request) {
 		s.grClientLogin(w, r)
 		return
 	}
-	if id, ok := strings.CutPrefix(path, "icon/"); ok {
-		s.grIcon(w, r, id)
-		return
-	}
 	rest, ok := strings.CutPrefix(path, "reader/api/0/")
 	if !ok {
 		writeGRText(w, http.StatusNotFound, "Not Found")
@@ -331,47 +327,9 @@ func (s *Server) grSubscriptionList(w http.ResponseWriter, r *http.Request) {
 			FirstItemMsec: "0",
 			URL:           feed.FeedLink,
 			HTMLURL:       feed.Link,
-			IconURL:       s.grIconURL(r, feed),
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"subscriptions": subs})
-}
-
-// grIconURL returns an absolute, signed URL for the feed's stored icon, or ""
-// if it has none. Clients download feed icons without the Authorization
-// header, so the URL carries its own signature instead.
-func (s *Server) grIconURL(r *http.Request, feed model.Feed) string {
-	if feed.Icon == nil || len(*feed.Icon) == 0 {
-		return ""
-	}
-	scheme := "http"
-	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
-		scheme = "https"
-	}
-	id := strconv.FormatInt(feed.Id, 10)
-	return fmt.Sprintf("%s://%s%s/greader/icon/%s?sig=%s",
-		scheme, r.Host, s.BasePath, id, s.Auth.Sign(grIconSigMsg(id)))
-}
-
-func grIconSigMsg(feedID string) string { return "greader-icon:" + feedID }
-
-// grIcon serves a feed's stored icon to a request carrying a valid signature.
-func (s *Server) grIcon(w http.ResponseWriter, r *http.Request, rawID string) {
-	id, err := strconv.ParseInt(rawID, 10, 64)
-	if err != nil || s.Auth == nil ||
-		!middleware.StringsEqual(r.Form.Get("sig"), s.Auth.Sign(grIconSigMsg(rawID))) {
-		writeGRText(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	feed := s.db(r).GetFeed(id)
-	if feed == nil || feed.Icon == nil || len(*feed.Icon) == 0 {
-		writeGRText(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	icon := []byte(*feed.Icon)
-	w.Header().Set("Content-Type", http.DetectContentType(icon))
-	w.Header().Set("Cache-Control", "public, max-age=86400")
-	w.Write(icon)
 }
 
 func grFolderTitles(db storage.Storage) map[int64]string {

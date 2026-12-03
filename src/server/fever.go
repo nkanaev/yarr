@@ -204,20 +204,15 @@ func (s *Server) feverFeedsHandler(w http.ResponseWriter, r *http.Request) {
 	}, getLastRefreshedOnTime(states))
 }
 
-// Fever's favicon "data" is "<mime>;base64,<data>": the spec has no "data:"
-// scheme, and clients that build their own data URL break when it is present.
-func feverFaviconData(icon *model.Icon) string {
-	if icon == nil || len(*icon) == 0 {
-		return "image/gif;base64,R0lGODlhAQABAAAAACw="
-	}
-	return strings.TrimPrefix(icon.DataURI(), "data:")
-}
-
 func (s *Server) feverFaviconsHandler(w http.ResponseWriter, r *http.Request) {
 	feeds := s.db(r).ListFeeds()
 	favicons := make([]*FeverFavicon, len(feeds))
 	for i, feed := range feeds {
-		favicons[i] = &FeverFavicon{ID: feed.Id, Data: feverFaviconData(feed.Icon)}
+		data := "data:image/gif;base64,R0lGODlhAQABAAAAACw="
+		if feed.Icon != nil {
+			data = feed.Icon.DataURI()
+		}
+		favicons[i] = &FeverFavicon{ID: feed.Id, Data: data}
 	}
 
 	states, _ := s.db(r).ListFeedStates()
