@@ -5,7 +5,7 @@ import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
 import type { AppItemList } from "../models/itemlist";
-import { dateTimeString, to } from "../utils";
+import { classNames, dateTimeString, to } from "../utils";
 import Dropdown from "./Dropdown";
 import Icon from "./Icon";
 import { showToast } from "./Toast";
@@ -82,13 +82,11 @@ export default function ColumnItemView({
 
   if (show === "none") return null;
 
-  const heightClass = show === "inline" ? "" : "vh-100";
-
   if (!item)
     return (
       <div
         id="col-item"
-        className={`${heightClass} d-flex flex-column w-100`}
+        className={classNames("d-flex flex-column w-100", { "vh-100": show !== "inline" })}
         style={{ minWidth: 0 }}
       />
     );
@@ -105,15 +103,13 @@ export default function ColumnItemView({
   const contentVideos = (item.media_links || []).filter(l => l.type === "video");
   const htmlContent = readabilityContent.value || item.content || "";
 
-  const fontClass =
-    themeFont === "" ? "font-sans-serif" : themeFont === "serif" ? "font-serif" : "font-monospace";
-
   return (
     <div
       id="col-item"
-      className={`${heightClass} d-flex flex-column w-100 ${
-        isFullscreen.value ? "is-fullscreen" : ""
-      }`}
+      className={classNames("d-flex flex-column w-100", {
+        "vh-100": show !== "inline",
+        "is-fullscreen": isFullscreen.value,
+      })}
       style={{ minWidth: 0 }}>
       <div className="px-2 py-1 d-flex gap-1 align-items-center">
         <Tooltip label={t("mark_starred")}>
@@ -201,7 +197,7 @@ export default function ColumnItemView({
             aria-label={t("read_here")}
             aria-pressed={!!readabilityContent.value}
             onClick={toggleReadability}>
-            <Icon className={loadingReadability.value ? "is-loading" : ""} name="book-open" />
+            <Icon className={classNames({ "is-loading": loadingReadability.value })} name="book-open" />
           </button>
         </Tooltip>
 
@@ -261,7 +257,11 @@ export default function ColumnItemView({
 
       <div
         ref={contentRef}
-        className={`content px-4 pt-3 pb-5 border-top overflow-auto ${fontClass}`}
+        className={classNames("content px-4 pt-3 pb-5 overflow-auto", {
+          "font-sans-serif": themeFont === "",
+          "font-serif": themeFont === "serif",
+          "font-monospace": themeFont === "monospace",
+        })}
         style={{ fontSize: `${themeSize}rem` }}>
         <div className="content-wrapper">
           <h1>

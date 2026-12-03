@@ -1,3 +1,20 @@
+export function classNames(
+  ...args: (string | Record<string, boolean> | null | undefined | false)[]
+): string {
+  const out: string[] = [];
+  for (const arg of args) {
+    if (!arg) continue;
+    if (typeof arg === "string") {
+      out.push(arg);
+    } else {
+      for (const [name, enabled] of Object.entries(arg)) {
+        if (enabled) out.push(name);
+      }
+    }
+  }
+  return out.join(" ");
+}
+
 export function scrollto(target: Element, scroll: Element) {
   const padding = 10;
   const targetRect = target.getBoundingClientRect();
