@@ -66,7 +66,7 @@ func newGRTest(t *testing.T) *grTest {
 	db := &grTestStorage{
 		updated: map[int64]model.ItemStatus{},
 		items: map[int64]*model.Item{
-			1: {Id: 1, FeedId: 1, Title: "unread", Status: model.UNREAD, Date: time.Unix(1700000000, 0)},
+			1: {Id: 1, FeedId: 1, Title: "unread", Status: model.UNREAD, Date: time.Unix(1700000000, 0), DateArrived: time.Unix(1800000000, 0)},
 			2: {Id: 2, FeedId: 1, Title: "starred", Status: model.STARRED, Date: time.Unix(1700000000, 0)},
 		},
 		feeds:   []model.Feed{{Id: 1, FolderId: &folder, Title: "Feed", FeedLink: "http://x/feed", Link: "http://x"}},
@@ -264,5 +264,34 @@ func TestGReaderUnknownEndpoint(t *testing.T) {
 	g := newGRTest(t)
 	if rec := g.do("GET", "/greader/reader/api/0/nope", nil, true); rec.Code != http.StatusNotFound {
 		t.Fatalf("expected 404, got %d", rec.Code)
+	}
+}
+
+func TestGReaderCrawlTimeIsArrivalTime(t *testing.T) {
+	g := newGRTest(t)
+	rec := g.do("GET", "/greader/reader/api/0/stream/contents/"+grStateReadingList, nil, true)
+	var resp struct {
+		Items []grItem `json:"items"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range resp.Items {
+		if it.Title != "unread" {
+			continue
+		}
+		if it.CrawlTimeMsec != "1800000000000" || it.TimestampUsec != "1800000000000000" || it.Published != 1700000000 {
+			t.Fatalf("crawl=%s usec=%s published=%d", it.CrawlTimeMsec, it.TimestampUsec, it.Published)
+		}
+	}
+}
+
+func TestGReaderOldestTimeFiltersByArrival(t *testing.T) {
+	g := newGRTest(t)
+	g.do("GET", "/greader/reader/api/0/stream/items/ids", url.Values{"ot": {"1800000000"}, "nt": {"1900000000"}}, true)
+	f := g.db.lastList
+	if f.ArrivedSince == nil || f.ArrivedSince.Unix() != 1800000000 ||
+		f.ArrivedUntil == nil || f.ArrivedUntil.Unix() != 1900000000 {
+		t.Fatalf("unexpected filter: %+v", f)
 	}
 }

@@ -151,6 +151,14 @@ func listQueryPredicate(filter model.ItemFilter, newestFirst bool) (string, []an
 		cond = append(cond, "i.date < :before")
 		args = append(args, sql.Named("before", filter.Before))
 	}
+	if filter.ArrivedSince != nil {
+		cond = append(cond, "coalesce(i.date_arrived, i.date) >= :arrived_since")
+		args = append(args, sql.Named("arrived_since", filter.ArrivedSince.UTC()))
+	}
+	if filter.ArrivedUntil != nil {
+		cond = append(cond, "coalesce(i.date_arrived, i.date) <= :arrived_until")
+		args = append(args, sql.Named("arrived_until", filter.ArrivedUntil.UTC()))
+	}
 
 	predicate := "1"
 	if len(cond) > 0 {
@@ -190,7 +198,7 @@ func (s *SQLiteStorage) ListItems(
 		order = "i.id desc"
 	}
 
-	selectCols := "i.id, i.guid, i.feed_id, i.title, i.link, i.date, i.status, i.media_links"
+	selectCols := "i.id, i.guid, i.feed_id, i.title, i.link, i.date, i.status, i.media_links, i.date_arrived"
 	if withContent {
 		selectCols += ", i.content"
 	} else {
@@ -210,14 +218,19 @@ func (s *SQLiteStorage) ListItems(
 	}
 	for rows.Next() {
 		var x model.Item
+		var arrived sql.NullTime
 		err = rows.Scan(
 			&x.Id, &x.GUID, &x.FeedId,
 			&x.Title, &x.Link, &x.Date,
-			&x.Status, (*MediaLinks)(&x.MediaLinks), &x.Content,
+			&x.Status, (*MediaLinks)(&x.MediaLinks), &arrived, &x.Content,
 		)
 		if err != nil {
 			log.Print(err)
 			return result
+		}
+		x.DateArrived = x.Date
+		if arrived.Valid {
+			x.DateArrived = arrived.Time
 		}
 		result = append(result, x)
 	}

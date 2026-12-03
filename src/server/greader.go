@@ -463,40 +463,25 @@ func (s *Server) grListItems(r *http.Request, stream string, maxCount int, withC
 			filter.After = &id
 		}
 	}
-	oldest, _ := strconv.ParseInt(q.Get("ot"), 10, 64)
-	newest, _ := strconv.ParseInt(q.Get("nt"), 10, 64)
+	// ot/nt bound the arrival (crawl) time in seconds, not the publication date
+	filter.ArrivedSince = grEpochSeconds(q.Get("ot"))
+	filter.ArrivedUntil = grEpochSeconds(q.Get("nt"))
 
 	items := s.db(r).ListItems(filter, n, newestFirst, withContent)
-	fetched := len(items)
-	lastID := int64(0)
-	if fetched > 0 {
-		lastID = items[fetched-1].Id
-	}
-
-	// ot/nt: the stream is date-ordered, so crossing the bound ends the stream
-	kept := items[:0]
-	exhausted := false
-	for _, item := range items {
-		ts := item.Date.Unix()
-		if newestFirst && oldest > 0 && ts < oldest {
-			exhausted = true
-			break
-		}
-		if !newestFirst && newest > 0 && ts > newest {
-			exhausted = true
-			break
-		}
-		if (oldest > 0 && ts < oldest) || (newest > 0 && ts > newest) {
-			continue
-		}
-		kept = append(kept, item)
-	}
-
 	continuation := ""
-	if fetched == n && !exhausted {
-		continuation = strconv.FormatInt(lastID, 10)
+	if len(items) == n {
+		continuation = strconv.FormatInt(items[n-1].Id, 10)
 	}
-	return kept, continuation
+	return items, continuation
+}
+
+func grEpochSeconds(raw string) *time.Time {
+	sec, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || sec <= 0 {
+		return nil
+	}
+	t := time.Unix(sec, 0).UTC()
+	return &t
 }
 
 func (s *Server) grItemIDs(w http.ResponseWriter, r *http.Request) {
@@ -516,7 +501,7 @@ func (s *Server) grItemIDs(w http.ResponseWriter, r *http.Request) {
 		refs[i] = ref{
 			ID:              strconv.FormatInt(item.Id, 10),
 			DirectStreamIDs: []string{grFeedStream(item.FeedId)},
-			TimestampUsec:   strconv.FormatInt(item.Date.UnixMicro(), 10),
+			TimestampUsec:   strconv.FormatInt(item.DateArrived.UnixMicro(), 10),
 		}
 	}
 	resp := map[string]any{"itemRefs": refs}
@@ -566,8 +551,8 @@ func (s *Server) grBuildItems(r *http.Request, items []model.Item) []grItem {
 	for i, item := range items {
 		gi := &out[i]
 		gi.ID = grItemID(item.Id)
-		gi.CrawlTimeMsec = strconv.FormatInt(item.Date.UnixMilli(), 10)
-		gi.TimestampUsec = strconv.FormatInt(item.Date.UnixMicro(), 10)
+		gi.CrawlTimeMsec = strconv.FormatInt(item.DateArrived.UnixMilli(), 10)
+		gi.TimestampUsec = strconv.FormatInt(item.DateArrived.UnixMicro(), 10)
 		gi.Published = item.Date.Unix()
 		gi.Updated = item.Date.Unix()
 		gi.Title = item.Title

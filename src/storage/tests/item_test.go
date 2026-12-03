@@ -508,3 +508,34 @@ func TestSearch(t *testing.T) {
 		}
 	})
 }
+
+func TestListItemsByArrivalTime(t *testing.T) {
+	dbtest(t, func(t *testing.T, db storage.Storage) {
+		feed := db.CreateFeed(model.CreateFeedParams{Title: "feed", FeedLink: "http://example.com/feed"})
+		// publication dates are the reverse of arrival order, so only the
+		// arrival time can tell the batches apart
+		date := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
+		db.CreateItems([]model.Item{{GUID: "first", FeedId: feed.Id, Title: "first", Date: date.Add(time.Hour)}})
+		time.Sleep(50 * time.Millisecond)
+		boundary := time.Now()
+		time.Sleep(50 * time.Millisecond)
+		db.CreateItems([]model.Item{{GUID: "second", FeedId: feed.Id, Title: "second", Date: date}})
+
+		items := db.ListItems(model.ItemFilter{}, 10, false, false)
+		for _, item := range items {
+			if item.DateArrived.IsZero() || item.DateArrived.Before(item.Date) {
+				t.Fatalf("%s: unexpected arrival time %v", item.GUID, item.DateArrived)
+			}
+		}
+
+		have := getItemGuids(db.ListItems(model.ItemFilter{ArrivedSince: &boundary}, 10, false, false))
+		if want := []string{"second"}; !reflect.DeepEqual(have, want) {
+			t.Fatalf("ArrivedSince: want %v, have %v", want, have)
+		}
+		have = getItemGuids(db.ListItems(model.ItemFilter{ArrivedUntil: &boundary}, 10, false, false))
+		if want := []string{"first"}; !reflect.DeepEqual(have, want) {
+			t.Fatalf("ArrivedUntil: want %v, have %v", want, have)
+		}
+	})
+}
