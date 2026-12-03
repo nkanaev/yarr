@@ -10,10 +10,12 @@ package server
 // read/unread edits never downgrade a starred item.
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -54,7 +56,8 @@ func (s *Server) grUser(r *http.Request) (string, bool) {
 	if s.Auth == nil {
 		return "", false
 	}
-	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "GoogleLogin auth=")
+	header := strings.TrimSpace(r.Header.Get("Authorization"))
+	token, ok := strings.CutPrefix(header, "GoogleLogin auth=")
 	if !ok {
 		return "", false
 	}
@@ -83,99 +86,121 @@ func (s *Server) grValidPostToken(token string) bool {
 	return age >= -time.Minute && age <= grPostTokenTTL
 }
 
+// grPath strips the mount point, plus the "api/greader.php" segment that
+// FreshRSS-style clients (e.g. ReadKit) insert, leaving a path such as
+// "accounts/ClientLogin" or "reader/api/0/token".
+func grPath(urlPath string) string {
+	path := strings.TrimPrefix(urlPath, "/greader/")
+	return strings.TrimPrefix(path, "api/greader.php/")
+}
+
+func grBadToken(w http.ResponseWriter, status int, msg string) {
+	w.Header().Set("Google-Bad-Token", "true")
+	writeGRText(w, status, msg)
+}
+
 func (s *Server) handleGReader(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxGReaderBodySize)
-	if err := r.ParseForm(); err != nil {
+	// Clients differ in whether they send parameters in the query string, a
+	// urlencoded body or a multipart body, so handlers read r.Form, which
+	// merges all three.
+	err := r.ParseMultipartForm(maxGReaderBodySize)
+	if err != nil && !errors.Is(err, http.ErrNotMultipart) {
 		writeGRText(w, http.StatusBadRequest, "Bad Request")
 		return
 	}
-	path := strings.TrimPrefix(r.URL.Path, "/greader/")
 
+	path := grPath(r.URL.Path)
 	if path == "accounts/ClientLogin" {
 		s.grClientLogin(w, r)
 		return
 	}
-
 	rest, ok := strings.CutPrefix(path, "reader/api/0/")
 	if !ok {
 		writeGRText(w, http.StatusNotFound, "Not Found")
 		return
 	}
+
 	username, ok := s.grUser(r)
 	if !ok {
-		w.Header().Set("Google-Bad-Token", "true")
-		writeGRText(w, http.StatusUnauthorized, "Unauthorized")
+		grBadToken(w, http.StatusUnauthorized, "Unauthorized")
 		return
 	}
 
-	// read endpoints
+	if handler := s.grReadHandler(rest, username); handler != nil {
+		handler(w, r)
+		return
+	}
+	handler := s.grWriteHandler(rest)
 	switch {
-	case rest == "token":
-		writeGRText(w, http.StatusOK, s.grNewPostToken())
-		return
-	case rest == "user-info":
-		s.grUserInfo(w, username)
-		return
-	case rest == "tag/list":
-		s.grTagList(w, r)
-		return
-	case rest == "subscription/list":
-		s.grSubscriptionList(w, r)
-		return
-	case rest == "subscription/export":
-		s.handleOPMLExport(w, r)
-		return
-	case rest == "unread-count":
-		s.grUnreadCount(w, r)
-		return
-	case rest == "stream/items/ids":
-		s.grItemIDs(w, r)
-		return
-	case strings.HasPrefix(rest, "stream/contents"):
-		stream := strings.TrimPrefix(strings.TrimPrefix(rest, "stream/contents"), "/")
-		if stream == "" {
-			stream = grStateReadingList
-		}
-		s.grStreamContents(w, r, stream)
-		return
-	}
-
-	// write endpoints
-	if r.Method != http.MethodPost {
-		writeGRText(w, http.StatusMethodNotAllowed, "Method Not Allowed")
-		return
-	}
-	if !s.grValidPostToken(r.PostFormValue("T")) {
-		w.Header().Set("Google-Bad-Token", "true")
-		writeGRText(w, http.StatusBadRequest, "Bad Request: invalid token")
-		return
-	}
-	switch rest {
-	case "stream/items/contents":
-		s.grItemContents(w, r)
-	case "edit-tag":
-		s.grEditTag(w, r)
-	case "mark-all-as-read":
-		s.grMarkAllAsRead(w, r)
-	case "subscription/edit":
-		s.grSubscriptionEdit(w, r)
-	case "subscription/quickadd":
-		s.grQuickAdd(w, r)
-	case "rename-tag":
-		s.grRenameTag(w, r)
-	case "disable-tag":
-		s.grDisableTag(w, r)
-	default:
+	case handler == nil:
 		writeGRText(w, http.StatusNotFound, "Not Found")
+	case r.Method != http.MethodPost:
+		writeGRText(w, http.StatusMethodNotAllowed, "Method Not Allowed")
+	case !s.grValidPostToken(r.Form.Get("T")):
+		grBadToken(w, http.StatusBadRequest, "Bad Request: invalid token")
+	default:
+		handler(w, r)
 	}
 }
 
+// grReadHandler returns the handler for endpoints that never modify state
+// (and therefore need no post token), or nil if rest is not one of them.
+func (s *Server) grReadHandler(rest, username string) http.HandlerFunc {
+	switch {
+	case rest == "token":
+		return func(w http.ResponseWriter, r *http.Request) {
+			writeGRText(w, http.StatusOK, s.grNewPostToken())
+		}
+	case rest == "user-info":
+		return func(w http.ResponseWriter, r *http.Request) { s.grUserInfo(w, username) }
+	case rest == "tag/list":
+		return s.grTagList
+	case rest == "subscription/list":
+		return s.grSubscriptionList
+	case rest == "subscription/export":
+		return s.handleOPMLExport
+	case rest == "unread-count":
+		return s.grUnreadCount
+	case rest == "stream/items/ids":
+		return s.grItemIDs
+	case rest == "stream/items/contents":
+		return s.grItemContents
+	case strings.HasPrefix(rest, "stream/contents"):
+		stream := strings.TrimPrefix(rest, "stream/contents")
+		return func(w http.ResponseWriter, r *http.Request) {
+			s.grStreamContents(w, r, strings.TrimPrefix(stream, "/"))
+		}
+	}
+	return nil
+}
+
+// grWriteHandler returns the handler for state-changing endpoints, or nil.
+func (s *Server) grWriteHandler(rest string) http.HandlerFunc {
+	switch rest {
+	case "edit-tag":
+		return s.grEditTag
+	case "mark-all-as-read":
+		return s.grMarkAllAsRead
+	case "subscription/edit":
+		return s.grSubscriptionEdit
+	case "subscription/quickadd":
+		return s.grQuickAdd
+	case "rename-tag":
+		return s.grRenameTag
+	case "disable-tag":
+		return s.grDisableTag
+	}
+	return nil
+}
+
 func (s *Server) grClientLogin(w http.ResponseWriter, r *http.Request) {
-	if s.Auth == nil || !s.Auth.CheckCredentials(r.PostFormValue("Email"), r.PostFormValue("Passwd")) {
+	email, passwd := r.Form.Get("Email"), r.Form.Get("Passwd")
+	if s.Auth == nil || !s.Auth.CheckCredentials(email, passwd) {
 		writeGRText(w, http.StatusForbidden, "Error=BadAuthentication\n")
 		return
 	}
-	token := grAuthToken(s.Auth, r.PostFormValue("Email"))
+	token := grAuthToken(s.Auth, email)
 	writeGRText(w, http.StatusOK, fmt.Sprintf("SID=%s\nLSID=null\nAuth=%s\n", token, token))
 }
 
@@ -443,6 +468,10 @@ func (s *Server) grListItems(r *http.Request, stream string, maxCount int, withC
 
 	items := s.db(r).ListItems(filter, n, newestFirst, withContent)
 	fetched := len(items)
+	lastID := int64(0)
+	if fetched > 0 {
+		lastID = items[fetched-1].Id
+	}
 
 	// ot/nt: the stream is date-ordered, so crossing the bound ends the stream
 	kept := items[:0]
@@ -464,8 +493,8 @@ func (s *Server) grListItems(r *http.Request, stream string, maxCount int, withC
 	}
 
 	continuation := ""
-	if fetched == n && !exhausted && fetched > 0 {
-		continuation = strconv.FormatInt(items[fetched-1].Id, 10)
+	if fetched == n && !exhausted {
+		continuation = strconv.FormatInt(lastID, 10)
 	}
 	return kept, continuation
 }
@@ -595,6 +624,9 @@ func (s *Server) grStreamContents(w http.ResponseWriter, r *http.Request, stream
 		writeGRText(w, http.StatusBadRequest, "Bad Request")
 		return
 	}
+	if stream == "" {
+		stream = grStateReadingList
+	}
 	items, continuation := s.grListItems(r, stream, grMaxContents, true)
 	s.writeGRStream(w, stream, s.grBuildItems(r, items), continuation)
 }
@@ -612,37 +644,39 @@ func (s *Server) grItemContents(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) grEditTag(w http.ResponseWriter, r *http.Request) {
 	db := s.db(r)
-	has := func(values []string, tag string) bool {
-		for _, v := range values {
-			if grNormalizeStream(v) == tag {
-				return true
-			}
-		}
-		return false
+	hasTag := func(values []string, tag string) bool {
+		return slices.ContainsFunc(values, func(v string) bool {
+			return grNormalizeStream(v) == tag
+		})
 	}
 	add, remove := r.Form["a"], r.Form["r"]
+	markRead := hasTag(add, grStateRead)
+	markUnread := hasTag(remove, grStateRead) || hasTag(add, grStateUnread)
+	star := hasTag(add, grStateStarred)
+	unstar := hasTag(remove, grStateStarred)
 
-	for _, id := range grParseItemIDs(r.Form["i"], grMaxContents) {
-		item := db.GetItem(id)
-		if item == nil {
-			continue
-		}
+	ids := grParseItemIDs(r.Form["i"], grMaxContents)
+	if len(ids) == 0 {
+		writeGRText(w, http.StatusOK, "OK")
+		return
+	}
+	for _, item := range db.ListItems(model.ItemFilter{IDs: &ids}, len(ids), true, false) {
 		starred := item.Status == model.STARRED
 		read := item.Status != model.UNREAD
-
-		if has(add, grStateRead) {
+		if markRead {
 			read = true
 		}
-		if has(remove, grStateRead) || has(add, grStateUnread) {
+		if markUnread {
 			read = false
 		}
-		if has(add, grStateStarred) {
+		if star {
 			starred = true
 		}
-		if has(remove, grStateStarred) {
+		if unstar {
 			starred = false
 		}
 
+		// starred wins over read: yarr cannot store both (see file comment)
 		status := model.UNREAD
 		switch {
 		case starred:
@@ -651,7 +685,7 @@ func (s *Server) grEditTag(w http.ResponseWriter, r *http.Request) {
 			status = model.READ
 		}
 		if status != item.Status {
-			db.UpdateItem(id, model.UpdateItemParams{Status: &status})
+			db.UpdateItem(item.Id, model.UpdateItemParams{Status: &status})
 		}
 	}
 	writeGRText(w, http.StatusOK, "OK")
@@ -680,8 +714,8 @@ func grTimestamp(raw string) *time.Time {
 
 func (s *Server) grMarkAllAsRead(w http.ResponseWriter, r *http.Request) {
 	db := s.db(r)
-	stream := grNormalizeStream(r.PostFormValue("s"))
-	filter := model.MarkFilter{Before: grTimestamp(r.PostFormValue("ts"))}
+	stream := grNormalizeStream(r.Form.Get("s"))
+	filter := model.MarkFilter{Before: grTimestamp(r.Form.Get("ts"))}
 
 	switch {
 	case stream == grStateReadingList:
@@ -732,11 +766,11 @@ func (s *Server) grSubscribe(r *http.Request, feedURL, title string) (*model.Fee
 
 func (s *Server) grSubscriptionEdit(w http.ResponseWriter, r *http.Request) {
 	db := s.db(r)
-	stream := r.PostFormValue("s")
-	title := r.PostFormValue("t")
+	stream := r.Form.Get("s")
+	title := r.Form.Get("t")
 
 	var feed *model.Feed
-	switch r.PostFormValue("ac") {
+	switch r.Form.Get("ac") {
 	case "subscribe":
 		var err error
 		feed, err = s.grSubscribe(r, strings.TrimPrefix(stream, "feed/"), title)
@@ -771,7 +805,7 @@ func (s *Server) grSubscriptionEdit(w http.ResponseWriter, r *http.Request) {
 		params.Title = &title
 		changed = true
 	}
-	for _, label := range r.PostForm["a"] {
+	for _, label := range r.Form["a"] {
 		if name, ok := grLabelTitle(label); ok {
 			if folder := grFindOrCreateFolder(db, name); folder != nil {
 				params.FolderID = model.SetNullable(&folder.Id)
@@ -781,7 +815,7 @@ func (s *Server) grSubscriptionEdit(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !params.FolderID.Set {
-		for _, label := range r.PostForm["r"] {
+		for _, label := range r.Form["r"] {
 			name, ok := grLabelTitle(label)
 			folder := grFindFolder(db, name)
 			if ok && folder != nil && feed.FolderId != nil && *feed.FolderId == folder.Id {
@@ -801,7 +835,7 @@ func (s *Server) grSubscriptionEdit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) grQuickAdd(w http.ResponseWriter, r *http.Request) {
-	feedURL := r.PostFormValue("quickadd")
+	feedURL := r.Form.Get("quickadd")
 	feed, err := s.grSubscribe(r, feedURL, "")
 	if err != nil {
 		log.Printf("greader: quickadd %s: %s", feedURL, err)
@@ -822,8 +856,8 @@ func (s *Server) grQuickAdd(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) grRenameTag(w http.ResponseWriter, r *http.Request) {
 	db := s.db(r)
-	oldTitle, ok1 := grLabelTitle(r.PostFormValue("s"))
-	newTitle, ok2 := grLabelTitle(r.PostFormValue("dest"))
+	oldTitle, ok1 := grLabelTitle(r.Form.Get("s"))
+	newTitle, ok2 := grLabelTitle(r.Form.Get("dest"))
 	if !ok1 || !ok2 {
 		writeGRText(w, http.StatusBadRequest, "Bad Request")
 		return
@@ -842,7 +876,7 @@ func (s *Server) grRenameTag(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) grDisableTag(w http.ResponseWriter, r *http.Request) {
 	db := s.db(r)
-	title, ok := grLabelTitle(r.PostFormValue("s"))
+	title, ok := grLabelTitle(r.Form.Get("s"))
 	if !ok {
 		// states cannot be disabled; ignore like Google Reader did
 		writeGRText(w, http.StatusOK, "OK")

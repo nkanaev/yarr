@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -23,7 +24,6 @@ type grTestStorage struct {
 	lastList   model.ItemFilter
 }
 
-func (s *grTestStorage) GetItem(id int64) *model.Item { return s.items[id] }
 func (s *grTestStorage) UpdateItem(id int64, p model.UpdateItemParams) bool {
 	s.updated[id] = *p.Status
 	return true
@@ -46,6 +46,9 @@ func (s *grTestStorage) ListItems(f model.ItemFilter, limit int, newestFirst boo
 	s.lastList = f
 	out := []model.Item{}
 	for _, it := range s.items {
+		if f.IDs != nil && !slices.Contains(*f.IDs, it.Id) {
+			continue
+		}
 		out = append(out, *it)
 	}
 	return out
@@ -235,5 +238,31 @@ func TestGReaderTimestamp(t *testing.T) {
 		if got == nil || got.Unix() != 1700000000 {
 			t.Fatalf("%s -> %v", raw, got)
 		}
+	}
+}
+
+func TestGReaderFreshRSSPath(t *testing.T) {
+	g := newGRTest(t)
+	// ReadKit-style: FreshRSS "api/greader.php" path prefix
+	tok := g.do("GET", "/greader/api/greader.php/reader/api/0/token", nil, true).Body.String()
+	rec := g.do("POST", "/greader/api/greader.php/reader/api/0/edit-tag",
+		url.Values{"T": {tok}, "i": {"1"}, "a": {grStateRead}}, true)
+	if rec.Code != http.StatusOK || g.db.updated[1] != model.READ {
+		t.Fatalf("unexpected: %d %q %v", rec.Code, rec.Body.String(), g.db.updated)
+	}
+}
+
+func TestGReaderItemContentsNeedsNoToken(t *testing.T) {
+	g := newGRTest(t)
+	rec := g.do("POST", "/greader/reader/api/0/stream/items/contents", url.Values{"i": {"1"}}, true)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "unread") {
+		t.Fatalf("unexpected: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestGReaderUnknownEndpoint(t *testing.T) {
+	g := newGRTest(t)
+	if rec := g.do("GET", "/greader/reader/api/0/nope", nil, true); rec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404, got %d", rec.Code)
 	}
 }
