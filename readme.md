@@ -6,6 +6,7 @@
 * Cross-platform - Windows / macOS / Linux
 * Desktop app or Self-hosted
 * SQLite or Postgres
+* Fork feature: optional in-process services such as tg2rss, see [ext-services.md](ext-services.md)
 
 ![screenshot](etc/promo.png)
 
