@@ -681,16 +681,22 @@ select.form-control:not([multiple]):not([size]) {
   max-height: calc(100dvh - max(1.75rem, 6vh) - 1.75rem);
   overflow: hidden;
 }
+/* only ever vertical: the close's gutter (below) reaches into the end
+   padding, which Chrome counts as 8px of sideways scroll otherwise */
 .custom-modal .modal-body {
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 /* the close stays in reach while a long sheet (shortcuts, settings) scrolls
-   under it; top matches its resting spot, so it doesn't jump */
+   under it. It rests at the body's top edge, level with the title, and
+   sticks there too, so it doesn't jump */
 .custom-modal .modal-close {
   position: sticky;
-  top: .5rem;
+  top: 0;
+  margin-top: -1rem;
+  margin-right: -.5rem;
   z-index: 1;
   background-color: var(--surface-raised);
   border-radius: var(--radius-control);
@@ -699,10 +705,10 @@ select.form-control:not([multiple]):not([size]) {
    close, and the close floats out into it, so nothing that scrolls under it
    (a description, an input) is ever covered */
 .custom-modal .modal-body:has(> .modal-close) {
-  padding-right: 3rem;
+  padding-right: 2.5rem;
 }
-.custom-modal .modal-body > .modal-close {
-  margin-right: -2.5rem !important;
+.custom-modal .modal-body:has(> .modal-close) > .modal-close {
+  margin-right: -2.25rem;
 }
 /* links inside running text: the underline marks them, not colour alone */
 .custom-modal p a:not(.btn):not(.text-decoration-none) {
@@ -2454,8 +2460,8 @@ body[data-motion="reduce"] *::after {
   .custom-modal .modal-body:has(> .modal-close) {
     padding-right: 3.5rem;
   }
-  .custom-modal .modal-body > .modal-close {
-    margin-right: -3rem !important;
+  .custom-modal .modal-body:has(> .modal-close) > .modal-close {
+    margin-right: -3rem;
   }
   .custom-modal .form-control,
   .custom-modal .btn,

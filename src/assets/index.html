@@ -801,7 +801,7 @@
             </nav>
         </div>
         <modal :open="!!settings" @hide="settings = ''" :label="({settings: 'Settings', shortcuts: 'Keyboard shortcuts', create: 'New feed'})[settings] || 'Dialog'">
-            <button class="btn btn-link modal-close outline-none float-right p-2 mr-n2 mt-n2" style="line-height: 1" aria-label="Close" @click="settings = ''">
+            <button class="btn btn-link modal-close outline-none float-right p-2" style="line-height: 1" aria-label="Close" @click="settings = ''">
                 <span class="icon">{% inline "x.svg" %}</span>
             </button>
             <div v-if="settings=='settings'" class="settings-panel">
