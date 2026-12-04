@@ -16,6 +16,7 @@ import (
 
 	"github.com/nkanaev/yarr/src/content/htmlutil"
 	"github.com/nkanaev/yarr/src/content/sanitizer"
+	"github.com/nkanaev/yarr/src/redact"
 	"github.com/nkanaev/yarr/src/server/auth"
 	"github.com/nkanaev/yarr/src/server/router"
 	"github.com/nkanaev/yarr/src/storage"
@@ -535,7 +536,7 @@ func (s *Server) toolSaveToInstapaper(args json.RawMessage) map[string]interface
 	}
 	if err := s.instapaperSave(item.Link, item.Title); err != nil {
 		if !errors.Is(err, errInstapaperNotConfigured) {
-			log.Print(err)
+			log.Print(redact.Err(err))
 		}
 		return textResult(instapaperMessage(err), true)
 	}

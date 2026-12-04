@@ -37,8 +37,11 @@ const (
 	// X-Outpost-Identity, and where its public keys are.
 	envOutpostIssuer = "OUTPOST_ISSUER"
 	envOutpostJWKS   = "OUTPOST_JWKS_URL"
-	// envOutpostHosts optionally pins the names yarr is served at, so a
-	// token minted for a sibling app is refused even with a forged Host.
+	// envOutpostService is yarr's name in its manifest, which the identity
+	// token carries as svc; a token without it was minted for someone else.
+	envOutpostService = "OUTPOST_SERVICE"
+	// envOutpostHosts optionally pins the names yarr is served at, as a
+	// check on the token's aud on top of svc.
 	envOutpostHosts = "YARR_OUTPOST_HOSTS"
 )
 
@@ -441,12 +444,18 @@ func main() {
 		// The gateway signs a token onto every request it passes; checking
 		// it is what stops another process on the machine from connecting
 		// to the loopback port and acting as the user.
-		issuer, jwksURL := os.Getenv(envOutpostIssuer), os.Getenv(envOutpostJWKS)
-		if issuer == "" || jwksURL == "" {
-			log.Fatalf("OUTPOST_AUTH=gateway needs $%s and $%s to verify the gateway's identity token", envOutpostIssuer, envOutpostJWKS)
+		// Without the service name a sibling's token can't be told from
+		// yarr's own, so refuse to start rather than accept any of them.
+		issuer, jwksURL, service := os.Getenv(envOutpostIssuer), os.Getenv(envOutpostJWKS), os.Getenv(envOutpostService)
+		if issuer == "" || jwksURL == "" || service == "" {
+			log.Fatalf("OUTPOST_AUTH=gateway needs $%s, $%s and $%s to verify the gateway's identity token", envOutpostIssuer, envOutpostJWKS, envOutpostService)
 		}
-		srv.OutpostVerifier = server.NewOutpostVerifier(issuer, jwksURL, os.Getenv(envOutpostHosts))
-		log.Print(outpostHostsNotice(srv.OutpostVerifier.Hosts))
+		srv.OutpostVerifier = server.NewOutpostVerifier(issuer, jwksURL, service, os.Getenv(envOutpostHosts))
+		if len(srv.OutpostVerifier.Hosts) > 0 {
+			log.Printf("OUTPOST_AUTH=gateway: verifying identity tokens for service %q at %s", service, strings.Join(srv.OutpostVerifier.Hosts, ", "))
+		} else {
+			log.Printf("OUTPOST_AUTH=gateway: verifying identity tokens for service %q", service)
+		}
 	}
 
 	if username != "" && password != "" {
@@ -478,16 +487,4 @@ func main() {
 		}
 	}
 	platform.Start(srv)
-}
-
-// outpostHostsNotice is the startup line for the gateway's audience check.
-// Without a host pin, aud is only matched against the request's Host, which
-// a sibling app replaying its own token can set (#316): say so plainly.
-func outpostHostsNotice(hosts []string) string {
-	if len(hosts) > 0 {
-		return "OUTPOST_AUTH=gateway: verifying identity tokens for " + strings.Join(hosts, ", ")
-	}
-	return "warning: OUTPOST_AUTH=gateway without $" + envOutpostHosts + ": yarr accepts an identity token for whatever host a request names, " +
-		"so a sibling app behind the same gateway could replay its token as you. " +
-		"Set $" + envOutpostHosts + " to the names yarr is served at (comma-separated); see doc/outpost.md"
 }

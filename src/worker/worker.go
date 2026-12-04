@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/nkanaev/yarr/src/redact"
 	"github.com/nkanaev/yarr/src/storage"
 )
 
@@ -55,7 +56,7 @@ func (w *Worker) FindFavicons() {
 func (w *Worker) FindFeedFavicon(feed storage.Feed) {
 	icon, err := findFavicon(feed.Link, feed.FeedLink)
 	if err != nil {
-		log.Printf("Failed to find favicon for %s (%s): %s", feed.FeedLink, feed.Link, err)
+		log.Printf("Failed to find favicon for %s (%s): %s", redact.URL(feed.FeedLink), redact.URL(feed.Link), redact.Err(err))
 	}
 	if icon != nil {
 		w.db.UpdateFeedIcon(feed.Id, icon)
