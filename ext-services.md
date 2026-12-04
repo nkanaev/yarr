@@ -73,94 +73,125 @@ tg2rss caches each feed for 2 minutes, so intervals below that gain nothing.
 - Image URLs in feed items are absolute and point at the mount (`.../ext/tg2rss/img?url=…`), which needs
   the yarr login. Inside yarr's web UI this works; in Fever/GReader clients such as NetNewsWire images
   will likely return 401 (not yet changed; the proxy only fetches an allowlist of Telegram/cnyes hosts).
-- The `make` targets default to `GO_TAGS` without `tg2rss`; always pass the tags below.
-- `make host` embeds version `bleeding` unless HEAD is a tag (shown in the User-Agent `Yarr/bleeding`).
+- Stock `make` targets (`make host`, `linux_arm64`, …) do not include tg2rss; use `host_tg2rss` / `android_dist`, or pass `GO_TAGS="… tg2rss"` yourself.
+- Builds embed version `bleeding` unless HEAD is a tag or you pass `VERSION=...` (shown in the User-Agent `Yarr/<version>`).
 
-## Common tags
-    TAGS="sqlite_foreign_keys sqlite_json sqlite_fts5 tg2rss"
+## Build targets
+Extra `make` targets in this fork (all include the `tg2rss` tag and the usual SQLite tags; yarr needs **CGO**,
+so every build needs a C compiler or `zig cc`):
 
-yarr needs **CGO** (SQLite), so every build needs a C toolchain or `zig cc`.
-Tests: `go test -short -tags "sqlite_foreign_keys sqlite_json sqlite_fts5" ./...` (the Postgres tests need Docker).
+| Target | Output | Notes |
+|---|---|---|
+| `make host_tg2rss` | `out/yarr` | native build (macOS/Linux) |
+| `make android_arm64` | `out/android_arm64/yarr` | static arm64 binary, cross-compiled with `zig cc` |
+| `make android_dist` | `out/android_arm64/` | the above + `yarrctl.sh` + example `rules.json`, ready to copy to the phone |
 
----
+Set a version string with `VERSION=1.0-ext` (default is `bleeding` unless HEAD is a git tag; it shows in
+`-version` and in the `Yarr/<version>` User-Agent). Stock targets such as `make host` do **not** include tg2rss.
+Tests: `go test -short -tags "sqlite_foreign_keys sqlite_json sqlite_fts5" ./...` (Postgres tests need Docker).
 
-## macOS (host build)
-Prerequisites: Go, Node/npm, Xcode command line tools.
+## Release build and run (macOS / Linux)
+Prerequisites: Go, Node/npm, a C compiler (Xcode command line tools on macOS), and tg2rss checked out next to yarr.
 
-    cd yarr
-    npm install                      # first time only
-    make host GO_TAGS="sqlite_foreign_keys sqlite_json sqlite_fts5 tg2rss"
-    # -> out/yarr  (~15 MB; the `ld: ignoring duplicate libraries '-lm'` warning is harmless)
+    # 1. get the code
+    cd ~/dev/github/lhg/yarr && git checkout feature/ext-services && git pull
+    git -C ../tg2rss checkout refactor/embeddable-lib && git -C ../tg2rss pull
+    go mod vendor                    # only if tg2rss changed since the last vendoring
 
-Run (login enabled, throwaway database):
+    # 2. clean build
+    rm -rf out
+    rm -f src/assets/bundle/bundle.js src/assets/bundle/bundle.css src/assets/bundle/*.map
+    npm ci                           # exact versions from package-lock.json (needs network)
+    make host_tg2rss VERSION=1.0-ext
+    ./out/yarr -version              # -> 1.0-ext (<git hash>)
 
-    echo "u:p" > /tmp/yarr-auth
-    env YARR_ADDR=127.0.0.1:7070 YARR_AUTHFILE=/tmp/yarr-auth ./out/yarr -db /tmp/yarr-test.db
+    # 3. install it somewhere permanent, with a login
+    mkdir -p ~/yarr-app && cp out/yarr etc/yarrctl.sh etc/tg2rss-rules.example.json ~/yarr-app/
+    cd ~/yarr-app && mv tg2rss-rules.example.json rules.json
+    echo "user:password" > .yarr-auth && chmod 600 .yarr-auth
 
-Checks (replace `<channel>` with a real channel name, e.g. `durov`):
+    # 4. run in the background (settings via env; see yarrctl.sh header)
+    env YARR_HOME=$PWD TG2RSS_DNS= TUNNEL_NAME= GOMEMLIMIT=512MiB sh yarrctl.sh start
 
-    curl -s -o /dev/null -w "%{http_code}\n" localhost:7070/ext/tg2rss/rss/cnyes/us_stock   # 401
-    curl -s -c /tmp/cj -o /dev/null -d "username=u&password=p" localhost:7070/login
-    curl -s -b /tmp/cj localhost:7070/ext/tg2rss/rss/cnyes/us_stock | head -c 400            # RSS XML
+(`env VAR=value cmd` works in bash, zsh and fish.) On a Mac, `TG2RSS_DNS=` (empty) keeps the system resolver and
+`TUNNEL_NAME=` (empty) disables the cloudflared tunnel; the script's defaults are tuned for the phone.
 
-Then open http://127.0.0.1:7070, log in, and add `http://127.0.0.1:7070/ext/tg2rss/rss/tg/<channel>`.
-Without `YARR_AUTHFILE` there is no login and the mount is open too.
+## Background control (`etc/yarrctl.sh`)
+Same script on macOS, Linux and Termux. It keeps `yarr.pid` and `yarr.log` in `$YARR_HOME` (default `~`) and only
+ever signals the PID it recorded, so it cannot kill an unrelated yarr.
+
+    sh yarrctl.sh start       # start in background (no-op if already running)
+    sh yarrctl.sh status
+    sh yarrctl.sh stop        # SIGTERM, waits 10 s, then SIGKILL
+    sh yarrctl.sh restart     # stop + start (e.g. after replacing the binary)
+    tail -f $YARR_HOME/yarr.log
+
+Defaults (override via environment): `YARR_ADDR=127.0.0.1:7070`, `YARR_REFRESH_RATE=10m`,
+`YARR_AUTHFILE=$YARR_HOME/.yarr-auth`, `TG2RSS_RULES=$YARR_HOME/rules.json`, `TG2RSS_DNS=1.1.1.1:53`,
+`GOMEMLIMIT=32MiB`, `GOGC=50`, `TUNNEL_NAME=mynews` (a cloudflared tunnel started alongside if `cloudflared` is installed).
+It starts without login (and warns) if the auth file is missing. A stale pid file after a crash or reboot is detected
+and replaced. The script does not start at boot; add it to your own login item/launchd job if you want that.
+
+Manual alternative without the script: `nohup ./yarr -db yarr.db >> yarr.log 2>&1 &`; stop with `kill <pid>`.
+
+## Android phone (arm64, Termux)
+Target device: ZTE phone with a Dimensity 7-series SoC (not yet run on the device). Build on the Mac with `zig`
+(static musl binary, the same kind as yarr's official `linux_arm64` release):
+
+    brew install zig                 # once
+    make android_dist VERSION=1.0-ext
+    file out/android_arm64/yarr      # expect: ELF 64-bit LSB executable, ARM aarch64
+    ls out/android_arm64             # yarr  yarrctl.sh  rules.json
+
+Copy the folder to the phone, e.g. over SSH (Termux: `pkg install openssh`, run `sshd`, `passwd`) or with adb:
+
+    scp -P 8022 out/android_arm64/* <phone-ip>:~/
+    # or: adb push out/android_arm64/. /sdcard/Download/yarr/   then, in Termux: cp /sdcard/Download/yarr/* ~/
+
+In Termux (use the F-Droid/GitHub build; the Play Store build cannot exec binaries from home):
+
+    pkg install cloudflared          # only if you use the tunnel
+    cd ~ && chmod +x yarr yarrctl.sh
+    cp yarr.db yarr.db.bak           # if you have existing data, back it up first
+    echo "user:password" > .yarr-auth && chmod 600 .yarr-auth
+    sh yarrctl.sh start              # background, with wake-lock; add TUNNEL_NAME= to skip the tunnel
+    sh yarrctl.sh status
+
+Stop/restart/replace the binary:
+
+    sh yarrctl.sh stop
+    sh yarrctl.sh restart            # after copying a new ~/yarr over the old one
+    tail -f ~/yarr.log
+
+Notes:
+- `yarrctl.sh start` acquires `termux-wake-lock` (and `stop` releases it) so Android doesn't suspend the process;
+  also exempt Termux from battery optimisation in Android settings, or it may be killed in the background.
+- Termux sessions don't survive a phone reboot: re-run `sh yarrctl.sh start` (or install the Termux:Boot add-on and
+  call it from `~/.termux/boot/`).
+- Feeds that pointed at the old standalone tg2rss (`http://127.0.0.1:8000/rss/...`) must be changed to
+  `http://127.0.0.1:7070/ext/tg2rss/rss/...` (edit in yarr, or export OPML, find/replace, re-import).
+- Fallback if the static binary misbehaves: build natively in Termux
+  (`pkg install golang clang git`; copy the yarr folder including `vendor/` and `src/assets/bundle/`):
+  `CGO_ENABLED=1 go build -tags "sqlite_foreign_keys sqlite_json sqlite_fts5 tg2rss" -o yarr ./cmd/yarr`
 
 ## Windows
-Not tested yet. Two routes; both need Node (for the JS bundle) and Go.
+Not tested yet. Needs Node and Go.
 
-**A. Cross-compile from macOS/Linux with zig** (uses yarr's own makefile target):
+**A. Cross-compile from macOS/Linux with zig** (yarr's own target, add the tag):
 
-    brew install zig
-    make windows_amd64 GO_TAGS="sqlite_foreign_keys sqlite_json sqlite_fts5 tg2rss"
-    # -> out/windows_amd64/yarr.exe   (windows_arm64 for ARM)
+    make windows_amd64 GO_TAGS="sqlite_foreign_keys sqlite_json sqlite_fts5 tg2rss"    # -> out/windows_amd64/yarr.exe
 
-**B. Native build on Windows** (PowerShell). Install Go, Node and a MinGW-w64 gcc (e.g. MSYS2 `mingw-w64-x86_64-gcc`, on PATH):
+**B. Native build (PowerShell)** with a MinGW-w64 gcc on PATH (e.g. MSYS2 `mingw-w64-x86_64-gcc`):
 
-    cd yarr
-    npm install
-    npm run build -- --minify
+    npm ci; npm run build -- --minify
     $env:CGO_ENABLED = "1"
     go build -tags "sqlite_foreign_keys sqlite_json sqlite_fts5 tg2rss" -ldflags="-s -w" -o out\yarr.exe .\cmd\yarr
 
-Run (PowerShell):
+Run: `"user:password" | Out-File -Encoding ascii yarr-auth; $env:YARR_AUTHFILE = "yarr-auth"; .\out\yarr.exe -db yarr.db -refresh-rate 10m`.
+`yarrctl.sh` is for Unix shells; on Windows run it in a terminal, as a scheduled task, or as a service wrapper of your choice.
 
-    "u:p" | Out-File -Encoding ascii $env:TEMP\yarr-auth
-    $env:YARR_ADDR = "127.0.0.1:7070"; $env:YARR_AUTHFILE = "$env:TEMP\yarr-auth"
-    .\out\yarr.exe -db $env:TEMP\yarr-test.db
-
-Use `curl.exe` (not the PowerShell `curl` alias) for the checks above. Optional env vars (`TG2RSS_RULES`, …) are set
-the same way with `$env:NAME = "value"`. The `-tags gui` tray build (`windows_amd64_gui`) works the same way: add `tg2rss` to `GO_TAGS`.
-
-## Android phone (arm64, Termux) — single process
-Target device: ZTE phone with a Dimensity 7-series SoC (not yet run on the device). Cross-compile on the Mac with zig into a static musl
-binary (the same kind as yarr's official `linux_arm64` release):
-
-    brew install zig
-    make linux_arm64 GO_TAGS="sqlite_foreign_keys sqlite_json sqlite_fts5 tg2rss"
-    file out/linux_arm64/yarr        # expect: ELF 64-bit LSB executable, ARM aarch64
-
-Copy to the phone (Termux: `pkg install openssh`, run `sshd`; or use `adb push`):
-
-    scp -P 8022 out/linux_arm64/yarr <phone>:~/
-    scp -P 8022 ../tg2rss/rules.json ../tg2rss/scripts/start-yarr-embedded.sh <phone>:~/
-
-In Termux:
-
-    chmod +x ~/yarr ~/start-yarr-embedded.sh
-    cp ~/yarr.db ~/yarr.db.bak       # back up existing data first
-    sh ~/start-yarr-embedded.sh
-
-- `start-yarr-embedded.sh` (in the tg2rss repo) starts yarr with tg2rss inside it, plus `cloudflared`.
-  It expects `~/.yarr-auth` (`user:pass`), and sets `TG2RSS_RULES`, `TG2RSS_DNS=1.1.1.1:53`,
-  `GOMEMLIMIT=32MiB`, `GOGC=50` (the memory limit is a starting guess — tune it).
-- There is no separate tg2rss process any more. Feeds that pointed at `http://127.0.0.1:8000/rss/...` must be
-  changed to `http://127.0.0.1:7070/ext/tg2rss/rss/...`.
-- Use the F-Droid/GitHub build of Termux (the Play Store build cannot exec binaries from home).
-- Fallback if the static binary misbehaves: build natively in Termux
-  (`pkg install golang clang git`; copy the yarr folder including `vendor/` and `src/assets/bundle/`):
-
-      CGO_ENABLED=1 go build -tags "sqlite_foreign_keys sqlite_json sqlite_fts5 tg2rss" -o yarr ./cmd/yarr
-
-Verification status: macOS host build and run verified; the zig cross-compiles (Android, Windows) and the native
-Windows route have not been run yet.
+## Verification status
+macOS: clean build (`rm -rf out` + bundle, `make host_tg2rss VERSION=1.0-ext`), `yarrctl.sh` start / repeated start /
+status / restart / stale-pid recovery / stop, login required on `/ext/tg2rss/`, 10 m auto-refresh active — all run.
+Not run yet: the `zig` cross-compiles (`make android_dist` was only dry-run with `make -n`), the Termux steps on the phone,
+and everything on Windows.

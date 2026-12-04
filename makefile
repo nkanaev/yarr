@@ -78,6 +78,23 @@ windows_amd64_gui: assets src/platform/versioninfo.rc
 windows_arm64_gui: assets src/platform/versioninfo.rc
 	GOOS=windows GOARCH=arm64 go build $(GO_FLAGS_GUI_WIN) -o out/$@/yarr.exe ./cmd/yarr
 
+# builds with the tg2rss service compiled in (see ext-services.md);
+# set a release version with e.g. `make host_tg2rss VERSION=1.0-ext`
+TG2RSS_TAGS = $(GO_TAGS) tg2rss
+
+host_tg2rss: assets
+	go build -tags "$(TG2RSS_TAGS)" -ldflags="$(GO_LDFLAGS)" -o out/yarr ./cmd/yarr
+
+android_arm64: assets
+	CC="zig cc -target aarch64-linux-musl -O2 -g0" CGO_CFLAGS="-D_LARGEFILE64_SOURCE" GOOS=linux GOARCH=arm64 \
+	go build -tags "$(TG2RSS_TAGS)" -ldflags="$(GO_LDFLAGS)" -o out/$@/yarr ./cmd/yarr
+
+# ready-to-copy folder for the phone: binary + control script + example rules
+android_dist: android_arm64
+	cp etc/yarrctl.sh out/android_arm64/yarrctl.sh
+	cp etc/tg2rss-rules.example.json out/android_arm64/rules.json
+	chmod +x out/android_arm64/yarr out/android_arm64/yarrctl.sh
+
 YARR_DB ?= local.db
 
 serve: assets
@@ -93,4 +110,5 @@ test: assets
 	darwin_arm64 darwin_arm64_gui \
 	windows_amd64 windows_amd64_gui \
 	windows_arm64 windows_arm64_gui \
+	host_tg2rss android_arm64 android_dist \
 	serve serve_postgres test
