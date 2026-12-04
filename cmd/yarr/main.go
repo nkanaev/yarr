@@ -18,6 +18,7 @@ import (
 	"github.com/nkanaev/yarr/src/platform"
 	"github.com/nkanaev/yarr/src/server"
 	"github.com/nkanaev/yarr/src/storage"
+	"github.com/nkanaev/yarr/src/storage/model"
 	"github.com/nkanaev/yarr/src/worker"
 )
 
@@ -66,10 +67,31 @@ func resolveDuration(raw string) (time.Duration, error) {
 	return duration, nil
 }
 
+// resolveRefreshRate parses -refresh-rate. An empty value means "keep the
+// stored setting" (set=false). Otherwise it is a duration in whole minutes
+// ("10m", "1h"); 0 disables automatic refresh.
+func resolveRefreshRate(raw string) (minutes int64, set bool, err error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, false, nil
+	}
+	if raw == "0" {
+		return 0, true, nil
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return 0, false, err
+	}
+	if d < 0 || d%time.Minute != 0 {
+		return 0, false, fmt.Errorf("must be a non-negative whole number of minutes")
+	}
+	return int64(d / time.Minute), true, nil
+}
+
 func main() {
 	platform.FixConsoleIfNeeded()
 
-	var addr, db, authfile, auth, certfile, keyfile, basepath, logfile, clientTimeout string
+	var addr, db, authfile, auth, certfile, keyfile, basepath, logfile, clientTimeout, refreshRate string
 	var ver, open bool
 
 	flag.CommandLine.SetOutput(os.Stdout)
@@ -121,6 +143,12 @@ func main() {
 		"client-timeout",
 		opt("YARR_CLIENT_TIMEOUT", "30s"),
 		"overall HTTP `timeout` for feed and site fetches, e.g. 120s or 2m\n(env: YARR_CLIENT_TIMEOUT)",
+	)
+	flag.StringVar(
+		&refreshRate,
+		"refresh-rate",
+		opt("YARR_REFRESH_RATE", ""),
+		"automatic feed refresh interval, e.g. 10m or 1h (0 disables);\noverrides the value saved in the UI on every start\n(env: YARR_REFRESH_RATE)",
 	)
 	flag.BoolVar(&ver, "version", false, "print version and exit")
 	flag.BoolVar(&open, "open", false, "open the server url in the default browser")
@@ -186,6 +214,11 @@ func main() {
 		log.Fatalf("Both cert & key files are required")
 	}
 
+	refreshMinutes, refreshSet, err := resolveRefreshRate(refreshRate)
+	if err != nil {
+		log.Fatal("Invalid refresh rate: ", err)
+	}
+
 	store, err := storage.New(db)
 	if err != nil {
 		log.Fatal("Failed to initialise database: ", err)
@@ -240,6 +273,10 @@ func main() {
 		platform.Open(srv.GetAddr())
 	}
 	wrk.StartFeedCleaner()
+	if refreshSet {
+		// persist so the settings UI shows the value actually in effect
+		store.UpdateSettings(model.UpdateSettingsParams{RefreshRate: &refreshMinutes})
+	}
 	wrk.SetRefreshRate(store.GetSettings().RefreshRate)
 
 	extCtx, stopExt := context.WithCancel(context.Background())

@@ -56,6 +56,16 @@ Stock behaviour is unchanged unless you build with `-tags tg2rss`.
 | `TG2RSS_PUBLIC_URL` | public base for image/link URLs inside feeds, e.g. `https://news.example.com/ext/tg2rss` — set it if you read yarr through a tunnel/reverse proxy |
 | `TG2RSS_ADDR` | optional: also open a separate listener (legacy standalone behaviour) |
 
+### Automatic refresh (`-refresh-rate`)
+yarr's auto-refresh is **off by default** (setting `0`); tg2rss never polls on its own, it only fetches when yarr
+asks for a feed. Set the interval at start-up instead of in the UI:
+
+    ./yarr -refresh-rate 10m          # or: YARR_REFRESH_RATE=10m   ("1h", "0" = off)
+
+Whole minutes only. When given, it **overrides and persists** the value saved in the UI on every start
+(UI changes are overwritten at the next restart); when omitted, the saved setting is used as before.
+tg2rss caches each feed for 2 minutes, so intervals below that gain nothing.
+
 ### Known limitations
 - Feed URLs stored in yarr include yarr's address/port and `-base`; if you change them, edit the feeds
   (or export OPML, find/replace, re-import).

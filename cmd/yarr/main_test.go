@@ -85,3 +85,34 @@ func TestPasswordFromAuthfile(t *testing.T) {
 		})
 	}
 }
+
+func TestResolveRefreshRate(t *testing.T) {
+	for _, tc := range [...]struct {
+		raw     string
+		minutes int64
+		set     bool
+		error   bool
+	}{
+		{raw: ""},
+		{raw: "10m", minutes: 10, set: true},
+		{raw: "1h", minutes: 60, set: true},
+		{raw: "0", set: true},
+		{raw: "0s", set: true},
+		{raw: "90s", error: true},
+		{raw: "-5m", error: true},
+		{raw: "abc", error: true},
+	} {
+		t.Run(tc.raw, func(t *testing.T) {
+			minutes, set, err := resolveRefreshRate(tc.raw)
+			if tc.error {
+				if err == nil {
+					t.Fatalf("expected error for %q", tc.raw)
+				}
+				return
+			}
+			if err != nil || minutes != tc.minutes || set != tc.set {
+				t.Fatalf("got (%d, %v, %v), want (%d, %v)", minutes, set, err, tc.minutes, tc.set)
+			}
+		})
+	}
+}
