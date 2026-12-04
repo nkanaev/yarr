@@ -7,6 +7,7 @@
     {% if .gateway %}<link rel="stylesheet" href="/.outpost/theme.css">{% end %}
     <link rel="stylesheet" href="./static/stylesheets/base.css">
     <link rel="stylesheet" href="./static/stylesheets/app.css">
+    <link rel="stylesheet" href="./static/stylesheets/outpost.css">
     <link rel="icon" href="./static/graphicarts/favicon.svg" type="image/svg+xml">
     <link rel="alternate icon" href="./static/graphicarts/favicon.png" type="image/png">
     <link rel="manifest" href="./manifest.json" />
@@ -71,7 +72,12 @@
              card with the main-region key instead of finding none. -->
         <div id="col-feed-list" :role="cardMode ? 'main' : 'navigation'" :aria-label="cardMode ? 'Triage' : 'Feeds'" class="vh-100 position-relative d-flex flex-column flex-shrink-0" :style="{width: feedListWidth+'px'}">
             <drag :width="feedListWidth" @resize="resizeFeedList"></drag>
-            <div class="p-2 toolbar view-toolbar d-flex align-items-center">
+            <div class="p-2 toolbar view-toolbar d-flex align-items-center" :class="{'has-portal': frame}">
+                <!-- behind Outpost the way home to the portal comes first, from
+                     its frame.json; outside it there is none (readFrame) -->
+                <a class="toolbar-item portal-link" v-if="frame" :href="frame.portalURL" :aria-label="'Back to ' + frame.portalName" :title="'Back to ' + frame.portalName">
+                    <span class="icon">{% inline "chevron-left.svg" %}</span><span class="portal-link-label">{{ frame.portalName }}</span>
+                </a>
                 <div class="icon mx-2">{% inline "anchor.svg" %}</div>
                 <span class="wordmark d-none d-md-inline-flex">yarr</span>
                 <div class="flex-grow-1 toolbar-lead"></div>
@@ -150,9 +156,11 @@
                         <span class="icon mr-1">{% inline "log-out.svg" %}</span>
                         Log out
                     </button>
-                    <!-- behind Outpost's gateway: its sign-out ends the whole Outpost login -->
-                    <div class="dropdown-divider" v-if="gateway"></div>
-                    <form method="post" action="/.outpost/logout" v-if="gateway">
+                    <!-- behind Outpost's gateway: who is signed in, and its
+                         sign-out, which ends the whole Outpost login -->
+                    <div class="dropdown-divider" v-if="outpostSignOut || (frame && frame.user)"></div>
+                    <div class="dropdown-caption dropdown-user" v-if="frame && frame.user">Signed in as {{ frame.user }}</div>
+                    <form method="post" :action="outpostSignOut" v-if="outpostSignOut">
                         <button type="submit" class="dropdown-item">
                             <span class="icon mr-1">{% inline "log-out.svg" %}</span>
                             Sign out of Outpost

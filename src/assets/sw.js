@@ -1,10 +1,11 @@
-var CACHE_NAME = 'yarr-v20';
+var CACHE_NAME = 'yarr-v21';
 // the app page itself, cached on each successful load so an installed app
 // opens with no connection (saved and starred articles are in IndexedDB)
 var SHELL_KEY = './';
 var STATIC_ASSETS = [
   './static/stylesheets/base.css',
   './static/stylesheets/app.css',
+  './static/stylesheets/outpost.css',
   './static/javascripts/vue.global.prod.js',
   './static/javascripts/api.js',
   './static/javascripts/offline.js',

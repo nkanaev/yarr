@@ -141,7 +141,15 @@ every request has been signed in before it arrives. yarr then:
   `Host` or `X-Forwarded-Host`, both of which the gateway sets to yarr's own
   name, so a renamed node (`yarr-1`) still works.
 - **offers Outpost's sign-out.** The ⋯ menu gains "Sign out of Outpost", a
-  same-origin `POST` to `/.outpost/logout`, which ends the whole Outpost login.
+  same-origin `POST` to the `sign_out.url` in `/.outpost/frame.json`
+  (`/.outpost/logout` when the frame can't be read), which ends the whole
+  Outpost login. Above it the menu names who is signed in.
+- **links home to the portal** (spec §18, "Linking back to the portal"). The
+  page reads `/.outpost/frame.json` and puts a link to `portal.url`, labelled
+  with `portal.name`, at the start of the sidebar's bar; on a phone yarr's
+  name stands beside it and the rest stays in the ⋯ menu. With no frame (the
+  gateway off, a 404, or a portal URL that isn't http(s)) there is no link,
+  and with `user` and `sign_out` null there is no user and no sign-out.
 
 yarr checks that `X-Outpost-Identity` is valid but ignores who it names: it
 is a single-user app, so who is calling changes nothing. Its session cookie is named `auth`, clear of the gateway's
@@ -183,11 +191,29 @@ explicit Auto included, is kept.
   and the Instapaper pill takes the accent. The offline strip is `--op-warn`
   with an `--op-bg` label, which clears AA in every preset. The reading font
   under the theme is kept separately from the one for yarr's own themes.
-- **Left unmapped.** The toast, the swipe-undo pill, the sync chip and the
-  dialog scrim stay yarr's near-black in every theme, because their contrast
-  is measured against yarr's own values. The one exception is the sync chip's
-  focus ring, which takes `--op-focus` (it clears 3:1 on the chip in every
-  preset).
+- **Borders, shadows, focus, motion and icons** come from the theme too,
+  mapped in `outpost.css` under the same gate. Rules and a floating layer's
+  rim take `--op-border-width`; a control's or field's edge never drops
+  under 1px. A raised control takes `--op-shadow-1`; the menus, the dialogs
+  and the palette take `--op-shadow-2` on a rim in `--op-rule`, so they stand
+  off in a flat theme. The dialog scrim is `--op-overlay`. Focus is an
+  outline of `--op-focus-width` offset by `--op-focus-offset` (inset where a
+  container would crop it, and kept to the room a toolbar has). Hovers take
+  `--op-duration-fast`, things entering and leaving `--op-duration`, both on
+  `--op-ease`. Icons are sized by `--op-icon-size` and stroked with
+  `--op-icon-stroke`, `--op-icon-join` and `--op-icon-cap`. A theme without
+  these tokens leaves each at yarr's own value.
+- **Left unmapped.** The toast, the swipe-undo pill and the sync chip stay
+  yarr's near-black in every theme, because their contrast is measured
+  against yarr's own values. The one exception is the sync chip's focus
+  ring, which takes `--op-focus` (it clears 3:1 on the chip in every
+  preset). The triage card's swipe keeps yarr's own timing, since its
+  script waits that long before moving on, and the filled star and dot
+  stay filled: they mark state (starred, unread), not an action.
+- **Reduced motion.** Besides the theme's durations going to 0ms, yarr's
+  own keyframes stop under `prefers-reduced-motion: reduce` (or Settings >
+  Motion: Reduced), and keyboard scrolling in the reader jumps instead of
+  gliding.
 
 ## what doesn't apply
 

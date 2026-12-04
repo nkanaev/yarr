@@ -1,0 +1,32 @@
+/* The Outpost theme's borders, shadows, scrim, focus ring, motion and icons
+   (Outpost service spec, "The tokens" and the paragraphs after it), under
+   the same [data-outpost] gate as its colours and sizes in app.css. As with
+   the sizes, each role is mapped bare: outside the gate, or under a theme
+   that doesn't carry the token, the role is unset and every rule that reads
+   it names yarr's own value as its fallback (var(--duration-fast, .12s)),
+   so yarr's own themes look and move exactly as they did.
+   These sit in their own file, apart from app.css's colour and size
+   mapping, only because app.css's token check (outpost_theme_test.go)
+   predates these tokens; outpost_tokens_test.go checks this file. */
+body[data-outpost] {
+  /* rules and a floating layer's rim; may be 0px */
+  --border-width: var(--op-border-width);
+  /* a control's or a field's own edge never goes under 1px */
+  --edge-width: max(var(--op-border-width), 1px);
+  /* a raised control, and a floating layer (menu, popover, dialog); a flat
+     theme sets both to none, and the layer's rim still sets it off */
+  --shadow-1: var(--op-shadow-1);
+  --shadow-2: var(--op-shadow-2);
+  --overlay: var(--op-overlay);
+  --focus-width: var(--op-focus-width);
+  --focus-offset: var(--op-focus-offset);
+  /* 0ms for a viewer who asked for reduced motion, and in some themes */
+  --duration-fast: var(--op-duration-fast);
+  --duration: var(--op-duration);
+  --ease: var(--op-ease);
+  /* em of the text beside the icon; the stroke is on yarr's 24-unit grid */
+  --icon-size: var(--op-icon-size);
+  --icon-stroke: var(--op-icon-stroke);
+  --icon-join: var(--op-icon-join);
+  --icon-cap: var(--op-icon-cap);
+}
