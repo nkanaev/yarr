@@ -134,6 +134,27 @@ and replaced. The script does not start at boot; add it to your own login item/l
 
 Manual alternative without the script: `nohup ./yarr -db yarr.db >> yarr.log 2>&1 &`; stop with `kill <pid>`.
 
+## Address, port and LAN access
+yarr listens on `127.0.0.1:7070` by default (this machine only). Change it with `-addr host:port` or `YARR_ADDR`
+(`yarrctl.sh` passes `YARR_ADDR` through):
+
+    env YARR_ADDR=127.0.0.1:7070 sh yarrctl.sh start    # local only (default)
+    env YARR_ADDR=0.0.0.0:7070   sh yarrctl.sh start    # reachable from the LAN
+    env YARR_ADDR=0.0.0.0:9090   sh yarrctl.sh start    # different port
+
+When exposing it beyond localhost:
+- **Bind `0.0.0.0`, not a specific LAN IP.** yarr's crawler fetches tg2rss at `http://127.0.0.1:<port>/ext/tg2rss/...`
+  and the internal token is only sent to loopback addresses; if nothing listens on 127.0.0.1 the tg2rss feeds fail.
+- **Configure a login first** (`.yarr-auth` / `-auth-file`). Without one, `/ext/tg2rss/` is open to everyone who can
+  reach the port. `yarrctl.sh` warns when the auth file is missing.
+- **The web UI login may not work over plain `http://<lan-ip>:<port>`:** yarr sets its login cookie as `Secure`, which
+  browsers generally keep only on HTTPS or `localhost` (not tested on a LAN). Fever/GReader clients such as NetNewsWire
+  use their own credentials and are unaffected. For browser access, use yarr's TLS options (`-cert-file`, `-key-file`)
+  or a reverse proxy/tunnel.
+- **Feed URLs contain the port.** If you change it, edit the stored feeds (or export OPML, find/replace, re-import).
+  Keep the host as `127.0.0.1` in those URLs even when listening on `0.0.0.0`; with a LAN IP the token is not sent and
+  the feeds get 401.
+
 ## Android phone (arm64, Termux)
 Target device: ZTE phone with a Dimensity 7-series SoC (not yet run on the device). Build on the Mac with `zig`
 (static musl binary, the same kind as yarr's official `linux_arm64` release):
