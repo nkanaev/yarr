@@ -14,6 +14,8 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
+	"path"
 	"strings"
 	"sync"
 	"time"
@@ -34,6 +36,15 @@ type Service interface {
 type HTTPService interface {
 	Service
 	Mount() (prefix string, h http.Handler)
+}
+
+// PublicPather is an optional interface for an HTTPService: it lists path
+// prefixes (relative to the mount, e.g. "/lite/", "/img") that may be fetched
+// with GET/HEAD without yarr's login. A prefix ending in "/" matches the whole
+// subtree; any other value matches that exact path. Use it only for content
+// that is safe to expose (e.g. so Fever/GReader clients can load icons).
+type PublicPather interface {
+	PublicPaths() []string
 }
 
 const (
@@ -78,17 +89,89 @@ func HTTPServices() []HTTPService {
 	return out
 }
 
+// isPublic reports whether rel (the request path relative to the mount) is
+// covered by one of the public prefixes. Paths that are not already in
+// cleaned form never match, so "/lite/../rss/x" cannot sneak through.
+func isPublic(rel string, public []string) bool {
+	if rel != path.Clean(rel) && rel != path.Clean(rel)+"/" {
+		return false
+	}
+	for _, p := range public {
+		if rel == p || (strings.HasSuffix(p, "/") && strings.HasPrefix(rel, p)) {
+			return true
+		}
+	}
+	return false
+}
+
+// logRequests enables one log line per request to a mounted service
+// (env YARR_LOG_EXT=1): method, path, outcome, status, bytes, User-Agent. It is
+// off by default; use it to see what a client such as a feed reader really asks for.
+var logRequests = os.Getenv("YARR_LOG_EXT") == "1"
+
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+	bytes  int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+	if w.status == 0 {
+		w.status = code
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *statusWriter) Write(b []byte) (int, error) {
+	if w.status == 0 {
+		w.status = http.StatusOK
+	}
+	n, err := w.ResponseWriter.Write(b)
+	w.bytes += n
+	return n, err
+}
+
+func shorten(s string, n int) string {
+	if len(s) > n {
+		return s[:n] + "..."
+	}
+	return s
+}
+
 // Guard wraps a mounted service handler. basePath is yarr's -base value. A
-// request passes if it carries the process token (yarr's own crawler) or if
-// authed accepts it (nil authed means yarr runs without login: allow all).
-// The token header is never forwarded to the service.
-func Guard(prefix, basePath string, authed func(*http.Request) bool, h http.Handler) http.Handler {
-	h = http.StripPrefix(strings.TrimSuffix(prefix, "/"), h)
-	ext := strings.TrimSuffix(basePath, "/") + strings.TrimSuffix(prefix, "/")
+// request passes if it carries the process token (yarr's own crawler), if
+// authed accepts it (nil authed means yarr runs without login: allow all), or
+// if it is a GET/HEAD to one of the service's public paths. The token header
+// is never forwarded to the service.
+func Guard(prefix, basePath string, public []string, authed func(*http.Request) bool, h http.Handler) http.Handler {
+	mount := strings.TrimSuffix(prefix, "/")
+	h = http.StripPrefix(mount, h)
+	ext := strings.TrimSuffix(basePath, "/") + mount
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got := r.Header.Get(TokenHeader)
 		viaToken := got != "" && subtle.ConstantTimeCompare([]byte(got), []byte(Token())) == 1
-		if !viaToken && authed != nil && !authed(r) {
+		readOnly := r.Method == http.MethodGet || r.Method == http.MethodHead
+		isPub := readOnly && isPublic(strings.TrimPrefix(r.URL.Path, mount), public)
+		outcome := "authed"
+		switch {
+		case viaToken:
+			outcome = "token"
+		case isPub:
+			outcome = "public"
+		case authed == nil:
+			outcome = "open"
+		}
+		if logRequests {
+			sw := &statusWriter{ResponseWriter: w}
+			w = sw
+			defer func() {
+				log.Printf("ext: %s %s -> %d (%s, %dB) ua=%q from %s", r.Method,
+					shorten(r.URL.RequestURI(), 200), sw.status, outcome, sw.bytes,
+					shorten(r.UserAgent(), 80), r.RemoteAddr)
+			}()
+		}
+		if !viaToken && !isPub && authed != nil && !authed(r) {
+			outcome = "denied"
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}

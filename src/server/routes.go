@@ -77,7 +77,11 @@ func (s *Server) Handler() http.Handler {
 		if s.Auth != nil {
 			authed = s.Auth.IsAuthenticated
 		}
-		mux.Handle(prefix, ext.Guard(prefix, s.BasePath, authed, h))
+		var public []string
+		if pp, ok := svc.(ext.PublicPather); ok {
+			public = pp.PublicPaths()
+		}
+		mux.Handle(prefix, ext.Guard(prefix, s.BasePath, public, authed, h))
 	}
 
 	handler := middleware.Base(mux, s.BasePath)

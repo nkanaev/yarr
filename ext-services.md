@@ -36,9 +36,16 @@ Stock behaviour is unchanged unless you build with `-tags tg2rss`.
 ### Runtime behaviour
 - tg2rss is served on **yarr's own port** under `/ext/tg2rss/` (with `-base /news`: `/news/ext/tg2rss/`).
   It opens no listener of its own unless `TG2RSS_ADDR` is set.
-- It sits **behind yarr's login** (when auth is configured). yarr's own crawler is let in with a random
-  per-process token, sent only on requests to loopback hosts under the mount path; nothing else knows it.
-  Fever/GReader clients (e.g. NetNewsWire) are unaffected: they talk to yarr, not to tg2rss.
+- The feeds (`/rss/...`) sit **behind yarr's login** (when auth is configured). yarr's own crawler is let in with a
+  random per-process token, sent only on requests to loopback hosts under the mount path; nothing else knows it.
+  Fever/GReader clients (e.g. NetNewsWire) talk to yarr, not to tg2rss, so they are unaffected by this.
+- Two paths are **public** (GET/HEAD only, no login): `/lite/...` and `/img`. A service declares such paths with the
+  optional `ext.PublicPather` interface (`PublicPaths()`); everything else stays protected. Reason: for Telegram feeds
+  the feed's website link is the `/lite/` page, which carries the channel logo as `<link rel="icon">` (pointing at
+  `/img`); Fever/GReader apps fetch that page and image without any credentials, and without it show a globe icon.
+  This also lets those apps load item pictures. The cost: anyone who can reach yarr's port can read public Telegram/cnyes
+  content through `/lite/<source>/<id>` and the allowlisted image proxy, so keep the port local (the default) or put it
+  behind a tunnel/proxy you trust; `TG2RSS_CACHE_SIZE` bounds the memory this can use.
 - Subscribe in yarr to:
 
       http://127.0.0.1:<yarr port>/ext/tg2rss/rss/tg/<telegram channel>
@@ -67,12 +74,23 @@ Whole minutes only. When given, it **overrides and persists** the value saved in
 (UI changes are overwritten at the next restart); when omitted, the saved setting is used as before.
 tg2rss caches each feed for 2 minutes, so intervals below that gain nothing.
 
+### Debugging mounted-service requests (`YARR_LOG_EXT=1`)
+Set `YARR_LOG_EXT=1` to log one line per request to a mounted service, including ones rejected by the login:
+
+    ext: GET /ext/tg2rss/lite/tg/foo -> 200 (public, 5120B) ua="Mozilla/5.0 ..." from 127.0.0.1:53211
+
+The outcome in parentheses is `token` (yarr's crawler), `public`, `authed`, `open` (no login configured) or `denied`.
+Off by default. Useful to see what a feed reader (e.g. NetNewsWire fetching icons) really requests.
+
 ### Known limitations
 - Feed URLs stored in yarr include yarr's address/port and `-base`; if you change them, edit the feeds
   (or export OPML, find/replace, re-import).
-- Image URLs in feed items are absolute and point at the mount (`.../ext/tg2rss/img?url=…`), which needs
-  the yarr login. Inside yarr's web UI this works; in Fever/GReader clients such as NetNewsWire images
-  will likely return 401 (not yet changed; the proxy only fetches an allowlist of Telegram/cnyes hosts).
+- Image URLs in feed items are absolute and built from the host yarr used when it fetched the feed (normally
+  `http://127.0.0.1:<port>/ext/tg2rss/img?url=…`), so they only load on the machine running yarr; to read from another
+  device or through a tunnel set `TG2RSS_PUBLIC_URL` (e.g. `https://news.example.com/ext/tg2rss`). Feeds already stored
+  keep their old links until yarr refetches them.
+- tg2rss only extracts plain photos from Telegram posts (not video thumbnails or link previews), and each feed gives
+  yarr only its latest 20 items; there is no backfill of older posts.
 - Stock `make` targets (`make host`, `linux_arm64`, …) do not include tg2rss; use `host_tg2rss` / `android_dist`, or pass `GO_TAGS="… tg2rss"` yourself.
 - Builds embed version `bleeding` unless HEAD is a tag or you pass `VERSION=...` (shown in the User-Agent `Yarr/<version>`).
 
@@ -219,6 +237,6 @@ Run: `"user:password" | Out-File -Encoding ascii yarr-auth; $env:YARR_AUTHFILE =
 
 ## Verification status
 macOS: clean build (`rm -rf out` + bundle, `make host_tg2rss VERSION=1.0-ext`), `yarrctl.sh` start / repeated start /
-status / restart / stale-pid recovery / stop, login required on `/ext/tg2rss/`, 10 m auto-refresh active — all run.
+status / restart / stale-pid recovery / stop, login required on `/ext/tg2rss/rss/`, `/lite/` and `/img` readable without login, 10 m auto-refresh active — all run.
 Not run yet: the `zig` cross-compiles (`make android_dist` was only dry-run with `make -n`), the Termux steps on the phone,
 and everything on Windows.

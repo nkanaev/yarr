@@ -16,6 +16,7 @@ type mountedSvc struct{}
 
 func (mountedSvc) Name() string              { return "mounted" }
 func (mountedSvc) Run(context.Context) error { return nil }
+func (mountedSvc) PublicPaths() []string     { return []string{"/pub/", "/img"} }
 func (mountedSvc) Mount() (string, http.Handler) {
 	return "/ext/test/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(r.URL.Path + "|" + r.Header.Get(ext.PrefixHeader) + "|" + r.Header.Get(ext.TokenHeader)))
@@ -63,6 +64,34 @@ func TestMountedServiceAuth(t *testing.T) {
 		rec := do(s, "/sub/ext/test/rss/a", map[string]string{ext.TokenHeader: ext.Token()}, nil)
 		if rec.Code != 200 || rec.Body.String() != "/rss/a|/sub/ext/test|" {
 			t.Fatalf("got %d %q", rec.Code, rec.Body.String())
+		}
+	})
+	t.Run("public paths: GET without login, nothing else", func(t *testing.T) {
+		for _, c := range []struct {
+			method, path string
+			want         int
+		}{
+			{"GET", "/sub/ext/test/pub/page", 200},
+			{"HEAD", "/sub/ext/test/pub/page", 200},
+			{"GET", "/sub/ext/test/img", 200},
+			{"GET", "/sub/ext/test/imgx", 401},      // exact match only
+			{"GET", "/sub/ext/test/pubx", 401},      // "/pub/" is a subtree prefix
+			{"GET", "/sub/ext/test/rss/a", 401},     // not public
+			{"POST", "/sub/ext/test/pub/page", 401}, // read-only
+		} {
+			req := httptest.NewRequest(c.method, c.path, nil)
+			rec := httptest.NewRecorder()
+			s.Handler().ServeHTTP(rec, req)
+			if rec.Code != c.want {
+				t.Errorf("%s %s: status %d, want %d", c.method, c.path, rec.Code, c.want)
+			}
+		}
+		// path traversal out of a public prefix must not bypass the login
+		req := httptest.NewRequest("GET", "/sub/ext/test/pub/../rss/a", nil)
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, req)
+		if rec.Code == 200 {
+			t.Errorf("traversal via public prefix reached the service (status 200)")
 		}
 	})
 	t.Run("login cookie accepted", func(t *testing.T) {

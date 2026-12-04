@@ -116,6 +116,12 @@ func (s *Server) Name() string { return "tg2rss" }
 // The returned handler expects paths with the prefix already stripped.
 func (s *Server) Mount() (string, http.Handler) { return MountPrefix, s.Handler() }
 
+// PublicPaths lists the mount-relative paths a host may serve without its own
+// login: the /lite/ pages (they carry the channel logo as <link rel=icon>, which
+// feed readers such as NetNewsWire fetch without credentials) and the /img
+// proxy (host-allowlisted). /rss/ stays behind the host's login.
+func (s *Server) PublicPaths() []string { return []string{"/lite/", "/img"} }
+
 // Len reports how many feeds are cached (for tests and diagnostics).
 func (s *Server) Len() int {
 	s.mu.Lock()
