@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -26,7 +27,14 @@ type Config struct {
 	// for every absolute link tg2rss emits instead of deriving it from the
 	// request, so feeds fetched over loopback still carry reachable image links.
 	PublicURL string
+	// CacheSize caps the number of cached feeds (one entry per source/id,
+	// e.g. "tg/durov"); the oldest entry is evicted first. <= 0 means
+	// DefaultCacheSize.
+	CacheSize int
 }
+
+// DefaultCacheSize is the feed-cache limit when Config.CacheSize is unset.
+const DefaultCacheSize = 256
 
 // OffAddr as Config.Addr means "no listener of its own": the Server only
 // serves through Mount()/Handler() inside a host process.
@@ -35,9 +43,12 @@ const OffAddr = "off"
 // MountPrefix is where Mount() asks the host to serve this Server.
 const MountPrefix = "/ext/tg2rss/"
 
-// ConfigFromEnv reads TG2RSS_ADDR, TG2RSS_RULES, TG2RSS_DNS and TG2RSS_PUBLIC_URL.
+// ConfigFromEnv reads TG2RSS_ADDR, TG2RSS_RULES, TG2RSS_DNS,
+// TG2RSS_PUBLIC_URL and TG2RSS_CACHE_SIZE (invalid or non-positive = default).
 func ConfigFromEnv() Config {
+	size, _ := strconv.Atoi(os.Getenv("TG2RSS_CACHE_SIZE"))
 	return Config{
+		CacheSize: size,
 		Addr:      os.Getenv("TG2RSS_ADDR"),
 		RulesFile: os.Getenv("TG2RSS_RULES"),
 		DNS:       os.Getenv("TG2RSS_DNS"),
@@ -60,7 +71,10 @@ type Server struct {
 	client  *http.Client
 	sources map[string]Source
 	rules   Rules
-	seen    sync.Map
+	seen    seenSet
+	maxSize int
+	handler http.Handler
+	hOnce   sync.Once
 
 	mu    sync.Mutex
 	cache map[string]cacheEnt
@@ -78,12 +92,16 @@ func New(cfg Config) (*Server, error) {
 		addr = "127.0.0.1:8000" // 內網給舊裝置用：TG2RSS_ADDR=0.0.0.0:8000
 	}
 	c := newHTTPClient(cfg.DNS)
+	if cfg.CacheSize <= 0 {
+		cfg.CacheSize = DefaultCacheSize
+	}
 	return &Server{
-		addr:   addr,
-		public: strings.TrimRight(cfg.PublicURL, "/"),
-		client: c,
-		rules:  rules,
-		cache:  map[string]cacheEnt{},
+		maxSize: cfg.CacheSize,
+		addr:    addr,
+		public:  strings.TrimRight(cfg.PublicURL, "/"),
+		client:  c,
+		rules:   rules,
+		cache:   map[string]cacheEnt{},
 		sources: map[string]Source{
 			"tg":    Telegram{Client: c},
 			"cnyes": Cnyes{Client: c},
@@ -98,13 +116,25 @@ func (s *Server) Name() string { return "tg2rss" }
 // The returned handler expects paths with the prefix already stripped.
 func (s *Server) Mount() (string, http.Handler) { return MountPrefix, s.Handler() }
 
+// Len reports how many feeds are cached (for tests and diagnostics).
+func (s *Server) Len() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.cache)
+}
+
 // Handler returns the HTTP handler (/rss/, /lite/, /img).
+// The handler is built once, so callers (e.g. yarr checking mount paths on
+// every outgoing request) can call this cheaply.
 func (s *Server) Handler() http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/img", s.imgH)
-	mux.HandleFunc("/rss/", route("/rss/", s.rssH))
-	mux.HandleFunc("/lite/", route("/lite/", s.liteH))
-	return mux
+	s.hOnce.Do(func() {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/img", s.imgH)
+		mux.HandleFunc("/rss/", route("/rss/", s.rssH))
+		mux.HandleFunc("/lite/", route("/lite/", s.liteH))
+		s.handler = mux
+	})
+	return s.handler
 }
 
 // Run serves until ctx is cancelled, then shuts down gracefully.
@@ -135,6 +165,22 @@ func (s *Server) Run(ctx context.Context) error {
 	return err
 }
 
+// put stores e, first evicting the oldest entries so len(cache) <= maxSize.
+// Caller holds s.mu. The scan is O(n) with n <= maxSize, only on insert.
+func (s *Server) put(k string, e cacheEnt) {
+	for _, exists := s.cache[k]; !exists && len(s.cache) >= s.maxSize; {
+		oldest, first := "", true
+		var at time.Time
+		for key, c := range s.cache {
+			if first || c.at.Before(at) {
+				oldest, at, first = key, c.at, false
+			}
+		}
+		delete(s.cache, oldest)
+	}
+	s.cache[k] = e
+}
+
 func (s *Server) get(ctx context.Context, src, id string) (Feed, error) {
 	k := src + "/" + id
 	s.mu.Lock()
@@ -156,7 +202,7 @@ func (s *Server) get(ctx context.Context, src, id string) (Feed, error) {
 	}
 	f.Items = s.applyRules(id, f.Items)
 	s.mu.Lock()
-	s.cache[k] = cacheEnt{f, time.Now()}
+	s.put(k, cacheEnt{f, time.Now()})
 	s.mu.Unlock()
 	return f, nil
 }

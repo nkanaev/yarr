@@ -54,6 +54,7 @@ Stock behaviour is unchanged unless you build with `-tags tg2rss`.
 | `TG2RSS_RULES` | path to a `rules.json` (block/alert regex rules; missing file is fine) |
 | `TG2RSS_DNS` | optional resolver override, e.g. `1.1.1.1:53` (needed on Android/Termux, which has no `resolv.conf`) |
 | `TG2RSS_PUBLIC_URL` | public base for image/link URLs inside feeds, e.g. `https://news.example.com/ext/tg2rss` — set it if you read yarr through a tunnel/reverse proxy |
+| `TG2RSS_CACHE_SIZE` | max number of cached feeds, one entry per `tg/<channel>` or `cnyes/<category>` across all feeds (default 256; oldest evicted first) |
 | `TG2RSS_ADDR` | optional: also open a separate listener (legacy standalone behaviour) |
 
 ### Automatic refresh (`-refresh-rate`)

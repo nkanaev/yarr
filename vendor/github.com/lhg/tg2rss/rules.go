@@ -8,6 +8,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 type Rule struct {
@@ -64,6 +65,37 @@ func (c *Rules) compile() error {
 	return nil
 }
 
+// seenCap bounds the alert de-duplication memory (oldest IDs are forgotten).
+const seenCap = 4096
+
+// seenSet remembers recently alerted item IDs in a fixed-size ring.
+type seenSet struct {
+	mu   sync.Mutex
+	set  map[string]struct{}
+	ring []string
+	next int
+}
+
+// add reports whether id was new (and records it).
+func (s *seenSet) add(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.set == nil {
+		s.set = make(map[string]struct{}, seenCap)
+		s.ring = make([]string, seenCap)
+	}
+	if _, dup := s.set[id]; dup {
+		return false
+	}
+	if old := s.ring[s.next]; old != "" {
+		delete(s.set, old)
+	}
+	s.ring[s.next] = id
+	s.set[id] = struct{}{}
+	s.next = (s.next + 1) % seenCap
+	return true
+}
+
 func (s *Server) applyRules(ch string, in []Item) []Item {
 	out := make([]Item, 0, len(in))
 	for _, it := range in {
@@ -91,7 +123,7 @@ func (s *Server) notify(it Item) {
 	if s.rules.BotToken == "" {
 		return
 	}
-	if _, loaded := s.seen.LoadOrStore(it.ID, true); loaded {
+	if !s.seen.add(it.ID) {
 		return
 	}
 	go func() {
