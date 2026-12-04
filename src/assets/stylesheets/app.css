@@ -253,8 +253,8 @@ body {
    reason to leave the tokens), and the sync chip's focus is the theme's.
    Not mapped, on purpose: the toast (always dark, its contrast is measured
    against yarr's values; --op-focus still clears 3:1 on the chip in every
-   preset). The scrim, borders, shadows, focus ring, motion and icons take
-   the theme's newer tokens through outpost.css. The selector outranks
+   preset). The scrim, borders, shadows, focus ring, motion and icons are
+   mapped at the end of the block. The selector outranks
    .theme-dark[data-accent] so the theme's accent beats the filing colour. */
 body:is(.theme-light, .theme-dark)[data-outpost] {
   --font-sans: var(--op-font-sans);
@@ -298,6 +298,32 @@ body:is(.theme-light, .theme-dark)[data-outpost] {
   background-color: var(--op-bg);
   caret-color: var(--op-focus);
   accent-color: var(--accent);
+
+  /* Borders, shadows, the scrim, the focus ring, motion and icons
+     ("The tokens" and the paragraphs after it). Like the sizes below, each
+     is mapped bare: under a theme that doesn't carry the token the role is
+     unset, and every rule that reads it names yarr's own value as its
+     fallback (var(--duration-fast, .12s)). */
+  /* rules and a floating layer's rim; may be 0px */
+  --border-width: var(--op-border-width);
+  /* a control's or a field's own edge never goes under 1px */
+  --edge-width: max(var(--op-border-width), 1px);
+  /* a raised control, and a floating layer (menu, popover, dialog); a flat
+     theme sets both to none, and the layer's rim still sets it off */
+  --shadow-1: var(--op-shadow-1);
+  --shadow-2: var(--op-shadow-2);
+  --overlay: var(--op-overlay);
+  --focus-width: var(--op-focus-width);
+  --focus-offset: var(--op-focus-offset);
+  /* 0ms for a viewer who asked for reduced motion, and in some themes */
+  --duration-fast: var(--op-duration-fast);
+  --duration: var(--op-duration);
+  --ease: var(--op-ease);
+  /* em of the text beside the icon; the stroke is on yarr's 24-unit grid */
+  --icon-size: var(--op-icon-size);
+  --icon-stroke: var(--op-icon-stroke);
+  --icon-join: var(--op-icon-join);
+  --icon-cap: var(--op-icon-cap);
 }
 /* A dialog is a panel on the ground, not a raised control: on the raised
    fill the theme's field edge falls just short of 3:1 in some themes, and
@@ -308,7 +334,7 @@ body[data-outpost] .command-palette-dialog {
   background-color: var(--surface-dialog);
 }
 /* A floating layer's rim is the theme's rule (service spec), so with the
-   floating shadow (outpost.css) it stands off in a flat theme too, where
+   floating shadow (--shadow-2) it stands off in a flat theme too, where
    that shadow is none. */
 body[data-outpost] { --overlay-edge: var(--border-subtle); }
 body[data-outpost] .dropdown-menu { border-color: var(--overlay-edge); }

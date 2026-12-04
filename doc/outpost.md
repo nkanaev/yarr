@@ -192,7 +192,7 @@ explicit Auto included, is kept.
   with an `--op-bg` label, which clears AA in every preset. The reading font
   under the theme is kept separately from the one for yarr's own themes.
 - **Borders, shadows, focus, motion and icons** come from the theme too,
-  mapped in `outpost.css` under the same gate. Rules and a floating layer's
+  mapped in `app.css` under the same gate. Rules and a floating layer's
   rim take `--op-border-width`; a control's or field's edge never drops
   under 1px. A raised control takes `--op-shadow-1`; the menus, the dialogs
   and the palette take `--op-shadow-2` on a rim in `--op-rule`, so they stand
