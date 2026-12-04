@@ -113,7 +113,10 @@ every request has been signed in before it arrives. yarr then:
   service replaying one the gateway handed it (each lasts 60 seconds) with its
   own name as `Host`. Set `$YARR_OUTPOST_HOSTS` to the names yarr is served at,
   comma-separated (`yarr.tail.ts.net,yarr-1.tail.ts.net`), and a token for any
-  other host is refused.
+  other host is refused. **Set it on every gateway deployment.** Without it,
+  yarr still starts, but logs a warning at startup, and again (once) on the
+  first signed-in request, naming the host that request was for, so you can
+  copy the value from the log.
 - **refuses cross-origin writes.** Every app behind one gateway shares a site,
   and the gateway adds your identity to whatever reaches it, so a page on a
   sibling app could otherwise change yarr's state as you. Any request other
