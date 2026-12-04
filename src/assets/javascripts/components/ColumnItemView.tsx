@@ -278,7 +278,7 @@ export default function ColumnItemView({
             <time>{dateTimeString(new Date(item.date), language)}</time>
           </div>
           <hr />
-          {!readabilityContent && (
+          {!readabilityContent.value && (
             <div>
               {contentImages.length > 0 && (
                 <div>
