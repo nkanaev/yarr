@@ -123,6 +123,12 @@ func (s *Server) publicSettings() map[string]interface{} {
 	settings["instapaper_password_set"] = password != ""
 	settings["instapaper_token_set"] = token != ""
 	settings["instapaper_token_env"] = s.InstapaperToken != ""
+	// Behind Outpost's gateway a reader who has never saved a theme wears
+	// the Outpost one, so yarr matches the portal out of the box. Any saved
+	// choice stands, including an explicit "auto".
+	if s.OutpostGateway && s.db.GetSettingsValue("theme_name") == nil {
+		settings["theme_name"] = "outpost"
+	}
 	return settings
 }
 

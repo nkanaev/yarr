@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"log/slog"
 	"net"
 	"os"
 	"os/signal"
@@ -180,8 +181,8 @@ func resolveAddr(addr string, addrFromFlag bool, port int, portFromFlag bool, ya
 			return "", fmt.Errorf("$%s: %w", envOutpostPort, err)
 		}
 		if yarrAddr != "" && addrPort(yarrAddr) != port {
-			log.Printf("warning: $YARR_ADDR (%s) disagrees with $%s (%d), using $%s",
-				yarrAddr, envOutpostPort, port, envOutpostPort)
+			slog.Warn(fmt.Sprintf("$YARR_ADDR (%s) disagrees with $%s (%d), using $%s",
+				yarrAddr, envOutpostPort, port, envOutpostPort))
 		}
 		return loopbackAddr(port), nil
 	}
@@ -220,8 +221,8 @@ func underDir(path, dir string) bool {
 func resolveDBPath(db string, dbFromFlag bool, storageDir string) (string, error) {
 	if dbFromFlag {
 		if storageDir != "" && !underDir(db, storageDir) {
-			log.Printf("warning: --db %s is outside $%s (%s); that data will not survive a restore",
-				db, envOutpostStorage, storageDir)
+			slog.Warn(fmt.Sprintf("--db %s is outside $%s (%s); that data will not survive a restore",
+				db, envOutpostStorage, storageDir))
 		}
 		return db, nil
 	}
@@ -256,13 +257,13 @@ func warnSupervisedConflicts(addr, certfile, keyfile, logfile string) {
 		return
 	}
 	if !isLoopback(addr) {
-		log.Printf("warning: listening on %s exposes yarr beyond loopback; bind 127.0.0.1 when supervised", addr)
+		slog.Warn(fmt.Sprintf("listening on %s exposes yarr beyond loopback; bind 127.0.0.1 when supervised", addr))
 	}
 	if certfile != "" && keyfile != "" {
-		log.Print("warning: serving https; the supervisor health-checks plain http and will consider yarr down")
+		slog.Warn("serving https; the supervisor health-checks plain http and will consider yarr down")
 	}
 	if logfile != "" {
-		log.Printf("warning: logging to %s; the supervisor captures stdout/stderr and will not see these logs", logfile)
+		slog.Warn(fmt.Sprintf("logging to %s; the supervisor captures stdout/stderr and will not see these logs", logfile))
 	}
 }
 
@@ -335,34 +336,32 @@ func main() {
 		return
 	}
 
-	log.SetFlags(log.Ldate | log.Ltime | log.Lshortfile)
+	setupLogging(os.Stdout, os.Stderr)
 	stopCtx, stopHandoff, stopRelease := trapStop()
 	defer stopRelease()
 	if logfile != "" {
 		file, err := os.OpenFile(logfile, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0644)
 		if err != nil {
-			log.Fatal("Failed to setup log file: ", err)
+			fatal("Failed to setup log file: " + err.Error())
 		}
 		defer file.Close()
-		log.SetOutput(file)
-	} else {
-		log.SetOutput(os.Stdout)
+		setupLogging(file, file)
 	}
 
 	addr, err := resolveAddr(addr, fromFlag["addr"], port, fromFlag["port"], os.Getenv("YARR_ADDR"), os.Getenv(envOutpostPort))
 	if err != nil {
-		log.Fatal("Failed to resolve listen address: ", err)
+		fatal("Failed to resolve listen address: " + err.Error())
 	}
 
 	warnSupervisedConflicts(addr, certfile, keyfile, logfile)
 
 	if open && strings.HasPrefix(addr, "unix:") {
-		log.Fatal("Cannot open ", addr, " in browser")
+		fatal("Cannot open " + addr + " in browser")
 	}
 
 	db, err = resolveDBPath(db, fromFlag["db"], os.Getenv(envOutpostStorage))
 	if err != nil {
-		log.Fatal("Failed to resolve db path: ", err)
+		fatal("Failed to resolve db path: " + err.Error())
 	}
 
 	log.Printf("using db file %s", db)
@@ -371,35 +370,35 @@ func main() {
 	if authfile != "" {
 		f, err := os.Open(authfile)
 		if err != nil {
-			log.Fatal("Failed to open auth file: ", err)
+			fatal("Failed to open auth file: " + err.Error())
 		}
 		defer f.Close()
 		username, password, err = parseAuthfile(f)
 		if err != nil {
-			log.Fatal("Failed to parse auth file: ", err)
+			fatal("Failed to parse auth file: " + err.Error())
 		}
 	} else if auth != "" {
 		username, password, err = parseAuthfile(strings.NewReader(auth))
 		if err != nil {
-			log.Fatal("Failed to parse auth literal: ", err)
+			fatal("Failed to parse auth literal: " + err.Error())
 		}
 	}
 
 	if (certfile != "" || keyfile != "") && (certfile == "" || keyfile == "") {
-		log.Fatalf("Both cert & key files are required")
+		fatal("Both cert & key files are required")
 	}
 
 	secretKeyBase := os.Getenv("SECRET_KEY_BASE")
 	if secretkeyfile != "" {
 		secretKeyBase, err = readSecretFile(secretkeyfile)
 		if err != nil {
-			log.Fatal("Failed to read secret key file: ", err)
+			fatal("Failed to read secret key file: " + err.Error())
 		}
 	}
 	secureCookie := true
 	if disableSSL := os.Getenv("DISABLE_SSL"); disableSSL != "" {
 		if parsed, err := strconv.ParseBool(disableSSL); err != nil {
-			log.Printf("invalid DISABLE_SSL value %q, defaulting to false", disableSSL)
+			slog.Warn(fmt.Sprintf("invalid DISABLE_SSL value %q, defaulting to false", disableSSL))
 		} else if parsed {
 			secureCookie = false
 		}
@@ -407,7 +406,7 @@ func main() {
 
 	store, err := storage.New(db)
 	if err != nil {
-		log.Fatal("Failed to initialise database: ", err)
+		fatal("Failed to initialise database: " + err.Error())
 	}
 
 	worker.SetVersion(Version)
@@ -436,7 +435,7 @@ func main() {
 			log.Print("OUTPOST_AUTH=gateway: Outpost signs users in, so yarr's own login (--auth / --auth-file) is off")
 			username, password = "", ""
 		} else {
-			log.Printf("warning: OUTPOST_AUTH=gateway but listening on %s, beyond loopback, so yarr keeps its own login", addr)
+			slog.Warn(fmt.Sprintf("OUTPOST_AUTH=gateway but listening on %s, beyond loopback, so yarr keeps its own login", addr))
 		}
 	}
 	srv.OutpostGateway = gateway
@@ -448,7 +447,7 @@ func main() {
 		// yarr's own, so refuse to start rather than accept any of them.
 		issuer, jwksURL, service := os.Getenv(envOutpostIssuer), os.Getenv(envOutpostJWKS), os.Getenv(envOutpostService)
 		if issuer == "" || jwksURL == "" || service == "" {
-			log.Fatalf("OUTPOST_AUTH=gateway needs $%s, $%s and $%s to verify the gateway's identity token", envOutpostIssuer, envOutpostJWKS, envOutpostService)
+			fatal(fmt.Sprintf("OUTPOST_AUTH=gateway needs $%s, $%s and $%s to verify the gateway's identity token", envOutpostIssuer, envOutpostJWKS, envOutpostService))
 		}
 		srv.OutpostVerifier = server.NewOutpostVerifier(issuer, jwksURL, service, os.Getenv(envOutpostHosts))
 		if len(srv.OutpostVerifier.Hosts) > 0 {
@@ -483,7 +482,7 @@ func main() {
 	log.Printf("starting server at %s", srv.GetAddr())
 	if open {
 		if err := platform.Open(srv.GetAddr()); err != nil {
-			log.Printf("failed to open browser: %v", err)
+			slog.Warn(fmt.Sprintf("failed to open browser: %v", err))
 		}
 	}
 	platform.Start(srv)

@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -95,7 +97,7 @@ func (h *Server) GetAddr() string {
 func (s *Server) listen() (net.Listener, error) {
 	if path, isUnix := strings.CutPrefix(s.Addr, "unix:"); isUnix {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			log.Print(err)
+			slog.Error(err.Error())
 		}
 		return net.Listen("unix", path)
 	}
@@ -135,7 +137,7 @@ func (s *Server) shutdown(httpserver *http.Server) {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	if err := httpserver.Shutdown(shutdownCtx); err != nil {
-		log.Printf("shutdown error: %v", err)
+		slog.Error(fmt.Sprintf("shutdown error: %v", err))
 	}
 
 	// Let startup finish or bail before the database goes away, so the two
@@ -149,7 +151,7 @@ func (s *Server) shutdown(httpserver *http.Server) {
 	// starts against a connection that is about to go away.
 	s.worker.SetRefreshRate(0)
 	if err := s.db.Close(); err != nil {
-		log.Printf("failed to close database: %v", err)
+		slog.Error(fmt.Sprintf("failed to close database: %v", err))
 	}
 	log.Print("stopped")
 }
@@ -185,7 +187,8 @@ func (s *Server) Start() {
 	ln, err := s.listen()
 	if err != nil {
 		// Non-zero exit: an address we cannot bind is not recoverable here.
-		log.Fatal(err)
+		slog.Error(err.Error())
+		os.Exit(1)
 	}
 
 	go s.startup()
@@ -197,7 +200,8 @@ func (s *Server) Start() {
 	}
 
 	if err != http.ErrServerClosed {
-		log.Fatal(err)
+		slog.Error(err.Error())
+		os.Exit(1)
 	}
 
 	// Serve returns as soon as Shutdown is called; wait for the flush.

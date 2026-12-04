@@ -1205,6 +1205,10 @@
           "theme_font": {
             "type": "string"
           },
+          "theme_font_outpost": {
+            "type": "string",
+            "description": "Reading font while the Outpost theme is on; empty is the theme's own face."
+          },
           "theme_size": {
             "type": "integer"
           },

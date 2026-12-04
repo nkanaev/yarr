@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"strings"
@@ -323,7 +323,7 @@ func (v *OutpostVerifier) logf(format string, args ...interface{}) {
 		return
 	}
 	v.lastLog = now
-	log.Printf(format, args...)
+	slog.Warn(fmt.Sprintf(format, args...))
 }
 
 func (v *OutpostVerifier) logRejection(r *http.Request, err error) {

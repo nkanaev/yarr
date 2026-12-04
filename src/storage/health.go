@@ -2,7 +2,7 @@ package storage
 
 import (
 	"database/sql"
-	"log"
+	"log/slog"
 	"math"
 	"time"
 )
@@ -36,7 +36,7 @@ type FeedHealth struct {
 func (s *Storage) MarkItemOpened(id int64) bool {
 	_, err := s.db.Exec(`update items set date_opened = ? where id = ? and date_opened is null`, time.Now().UTC(), id)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return false
 	}
 	return true
@@ -89,7 +89,7 @@ func (s *Storage) FeedHealth(days int) []FeedHealth {
 		order by f.id
 	`, since, UNREAD, STARRED)
 	if err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return nil
 	}
 	defer rows.Close()
@@ -99,7 +99,7 @@ func (s *Storage) FeedHealth(days int) []FeedHealth {
 		var h FeedHealth
 		var last sql.NullInt64
 		if err := rows.Scan(&h.FeedId, &h.Arrived, &h.Unread, &h.Engaged, &h.Opened, &h.Starred, &h.Saved, &last); err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			return nil
 		}
 		if last.Valid {
@@ -110,7 +110,7 @@ func (s *Storage) FeedHealth(days int) []FeedHealth {
 		result = append(result, h)
 	}
 	if err := rows.Err(); err != nil {
-		log.Print(err)
+		slog.Error(err.Error())
 		return nil
 	}
 	return result

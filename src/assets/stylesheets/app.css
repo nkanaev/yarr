@@ -223,6 +223,105 @@ body {
   font-family: var(--font-sans);
 }
 
+/* The Outpost theme (Outpost service spec, "Using the Outpost theme" and
+   "Roles, not colours"). Behind Outpost's gateway index.html links
+   /.outpost/theme.css first, which puts --op-* on :root. Choosing the
+   "Outpost" theme maps yarr's roles onto them. It is keyed on
+   [data-outpost], which app.js sets only when the theme is chosen and its
+   tokens are actually there, so with the gateway off, or the offline shell,
+   yarr keeps its own palette for the scheme on the body class. That gate is
+   the fallback: a role can't fall back to its own light/dark value here,
+   since a custom property can't refer to itself. The body class still names
+   the scheme the theme resolved to, so the per-scheme derivations (tint
+   strength, shadows, toast, scrim) follow it.
+   The theme wins: palette, typefaces and corners are its own. The list and
+   the reader sit on --op-bg, the ground the contract pairs every text token
+   with, as the portal's content does; the sidebar and triage view are a
+   panel on it (--op-surface), and the page itself stays the ground. The
+   primary action is ink (--op-text under --op-bg); the filing colour is the
+   theme's accent; focus, focused fields and the text selection take
+   --op-focus, and only those (one lamp). Errors take --op-danger-ink and
+   nothing else is red. --op-field-edge rims the text fields only; other
+   outlines sit between it and the hairline. The offline strip is --op-warn
+   under --op-bg. Below the block, through these roles: the key caps are a
+   raised control, the Instapaper pill takes the accent (a brand is no
+   reason to leave the tokens), and the sync chip's focus is the theme's.
+   Not mapped, on purpose: the toast and scrim (always dark, their contrast
+   is measured against yarr's values; --op-focus still clears 3:1 on the
+   chip in every preset). The selector outranks
+   .theme-dark[data-accent] so the theme's accent beats the filing colour. */
+body:is(.theme-light, .theme-dark)[data-outpost] {
+  --font-sans: var(--op-font-sans);
+  --font-mono: var(--op-font-mono);
+  --radius: var(--op-radius);
+  --radius-control: calc(var(--op-radius) * .75);
+  /* a field sits inside a dialog or a toolbar, so it takes the tighter
+     corner and is never rounder than what holds it */
+  --field-radius: var(--radius-control);
+  --field-edge: var(--op-field-edge);
+
+  --surface-box: var(--op-surface);
+  --surface-base: var(--op-bg);
+  --surface-raised: var(--op-surface-raised);
+  /* a 4% step: enough to see, and dim text on it still clears AA */
+  --surface-hover: color-mix(in oklab, var(--op-surface-raised) 96%, var(--op-text));
+  --border-subtle: var(--op-rule);
+  --border-strong: color-mix(in oklab, var(--op-field-edge) 45%, var(--op-rule));
+  --text-primary: var(--op-text);
+  /* no token of its own: halfway between primary and dim, so it clears
+     whatever the dim text clears */
+  --text-secondary: color-mix(in oklab, var(--op-text) 50%, var(--op-text-dim));
+  --text-tertiary: var(--op-text-dim);
+  /* the primary-button pair the contract names: ink fill, ground label */
+  --ink-select: var(--op-text);
+  --ink-press: var(--op-text-press);
+  --on-ink-select: var(--op-bg);
+  /* dialogs: a panel on the ground (see below) */
+  --surface-dialog: var(--op-surface);
+  --accent: var(--op-accent);
+  --on-accent: var(--op-on-accent);
+  --focus-ring: var(--op-focus);
+  --status-success: var(--op-ok);
+  --status-attention: var(--op-warn);
+  /* the offline strip: --op-bg on --op-warn clears AA in every preset */
+  --status-attention-fill: var(--op-warn);
+  --on-status-fill: var(--op-bg);
+  --status-error: var(--op-danger-ink);
+  --scrollbar-thumb: var(--op-field-edge);
+  --scrollbar-thumb-hover: color-mix(in oklab, var(--op-field-edge) 60%, var(--op-text-dim));
+  background-color: var(--op-bg);
+  caret-color: var(--op-focus);
+  accent-color: var(--accent);
+}
+/* A dialog is a panel on the ground, not a raised control: on the raised
+   fill the theme's field edge falls just short of 3:1 in some themes, and
+   the fields inside a dialog need it. */
+body[data-outpost] .modal-content,
+body[data-outpost] .custom-modal .modal-close,
+body[data-outpost] .command-palette-dialog {
+  background-color: var(--surface-dialog);
+}
+/* the primary action is ink, not the accent (service spec) */
+body[data-outpost] .btn-primary {
+  background: var(--ink-select);
+  border-color: var(--ink-select);
+  color: var(--on-ink-select);
+}
+body[data-outpost] .btn-primary:hover { background: var(--ink-press); border-color: var(--ink-press); }
+/* the plain key cap only; the menu, legend, toast and palette caps each
+   have a look of their own, set by class */
+body[data-outpost] kbd:not([class]) {
+  border-color: var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+body[data-outpost] .card-action-pill.action-instapaper {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+body[data-outpost] .sync-chip-btn:focus-visible { outline-color: var(--focus-ring); }
+
 /* PWA standalone: safe area insets for notched devices */
 @supports (padding: env(safe-area-inset-top)) {
   body {
@@ -1050,7 +1149,7 @@ a {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--accent) 22%, transparent);
+  background: color-mix(in oklab, var(--focus-ring) 22%, transparent);
   color: inherit;
 }
 
@@ -1466,7 +1565,7 @@ kbd + kbd { margin-left: .2em; }
 
 .btn-default:focus,
 .form-control:focus {
-  border-color: var(--accent);
+  border-color: var(--focus-ring);
 }
 
 /* hairline borders */
@@ -2680,7 +2779,7 @@ body[data-motion="reduce"] *::after {
 }
 .feed-row-menu:focus-visible {
   opacity: 1;
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
   border-radius: var(--radius);
 }
@@ -2857,6 +2956,13 @@ body[data-motion="reduce"] *::after {
   color: var(--text-tertiary);
   margin-bottom: .35rem;
 }
+/* a line saying where a setting's value comes from (the Outpost theme) */
+.settings-panel .settings-note {
+  font-size: .8rem;
+  color: var(--text-secondary);
+  margin: .4rem 0 0;
+}
+.settings-panel .settings-label + .settings-note { margin-top: 0; }
 
 /* ── Purposeful motion ─────────────────────────────────
    Smooth the high-frequency state changes (hover/selection) and gently

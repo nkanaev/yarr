@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"log/slog"
 	"strconv"
 	"time"
 )
@@ -73,21 +74,21 @@ func migrateVersion(v int64, db *sql.DB) error {
 	var tx *sql.Tx
 	migratefunc := migrations[v-1]
 	if tx, err = db.Begin(); err != nil {
-		log.Printf("[migration:%d] failed to start transaction", v)
+		slog.Error(fmt.Sprintf("[migration:%d] failed to start transaction", v))
 		return err
 	}
 	if err = migratefunc(tx); err != nil {
-		log.Printf("[migration:%d] failed to migrate", v)
+		slog.Error(fmt.Sprintf("[migration:%d] failed to migrate", v))
 		_ = tx.Rollback()
 		return err
 	}
 	if _, err = tx.Exec(fmt.Sprintf("pragma user_version = %d", v)); err != nil {
-		log.Printf("[migration:%d] failed to bump version", v)
+		slog.Error(fmt.Sprintf("[migration:%d] failed to bump version", v))
 		_ = tx.Rollback()
 		return err
 	}
 	if err = tx.Commit(); err != nil {
-		log.Printf("[migration:%d] failed to commit changes", v)
+		slog.Error(fmt.Sprintf("[migration:%d] failed to commit changes", v))
 		return err
 	}
 	return nil

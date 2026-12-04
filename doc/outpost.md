@@ -78,9 +78,19 @@ restarts yarr with backoff instead of leaving it down.
 
 ## logging
 
-yarr logs to stdout unbuffered, with no ANSI escapes, so `outpost logs yarr`
-shows everything. Do not pass `--log-file` under Outpost: it redirects logs into
-a file Outpost neither captures nor rotates. yarr warns if you do.
+yarr writes one JSON object per line, unbuffered and with no ANSI escapes,
+with the level under `level` and the message under `msg` (spec §7), so
+`outpost logs yarr` can filter by level:
+
+```
+{"time":"…","level":"WARN","source":"main.go:181","msg":"$YARR_ADDR (127.0.0.1:9) disagrees with $OUTPOST_PORT (7314), using $OUTPOST_PORT"}
+```
+
+`source` is the file and line that logged it. Trouble goes to stderr: `WARN`
+and `ERROR` lines there, everything else (`INFO`) on stdout. A fatal startup
+error is an `ERROR` line on stderr followed by a non-zero exit. Do not pass
+`--log-file` under Outpost: it sends both streams into a file Outpost neither
+captures nor rotates. yarr warns if you do.
 
 ## behind the login gateway
 
@@ -139,6 +149,56 @@ is a single-user app, so who is calling changes nothing. Its session cookie is n
 
 Without the gateway none of this applies: yarr's own login works as before,
 and with no login set, tailnet membership is the boundary.
+
+## the Outpost theme
+
+Spec §18. Behind the gateway, Settings > Theme gains an **Outpost** choice beside Auto, Light and
+Dark. A reader who has never saved a theme gets it by default behind the
+gateway, so yarr matches the portal from the start; any saved choice, an
+explicit Auto included, is kept.
+
+- **The stylesheet is linked only behind the gateway.** `index.html` links
+  `/.outpost/theme.css` only when `OUTPOST_AUTH=gateway`. Without the gateway
+  there is nothing at that path, and yarr makes no request for it.
+- **It is gated on `[data-outpost]`.** Every mapping in `app.css` is keyed on
+  `body[data-outpost]`. yarr sets that attribute only when the Outpost theme
+  is chosen *and* its tokens are actually on the page (`--op-bg` is set),
+  both before first paint and on every theme change. With the gateway off,
+  the stylesheet unreachable, or the offline shell showing, the attribute is
+  absent and yarr looks exactly as it does without Outpost. Settings says
+  so when Outpost is chosen but not served.
+- **The rendition comes from `color-scheme`.** yarr reads the computed
+  `color-scheme` on `:root` that the stylesheet sets. `dark` or `light` is the
+  rendition in force. `light dark` means the mode is `auto`, so yarr follows
+  `prefers-color-scheme` and switches when the device does. The body's
+  `theme-light`/`theme-dark` class names the result, so derivations that
+  depend on the scheme (tint strength, shadows) follow it, and the browser's
+  `theme-color` takes `--op-bg`.
+- **The theme wins.** The theme sets the palette, `--op-font-sans` and
+  `--op-font-mono`, and `--op-radius`. The list and reader sit on `--op-bg`,
+  and the sidebar and dialogs on `--op-surface`. The primary action is ink
+  (`--op-text` with an `--op-bg` label). Focus, the caret and the selection
+  take `--op-focus`. Errors take `--op-danger-ink`. The filing colour gives
+  way to `--op-accent`. Key caps are `--op-surface-raised` with `--op-text`,
+  and the Instapaper pill takes the accent. The offline strip is `--op-warn`
+  with an `--op-bg` label, which clears AA in every preset. The reading font
+  under the theme is kept separately from the one for yarr's own themes.
+- **Left unmapped.** The toast, the swipe-undo pill, the sync chip and the
+  dialog scrim stay yarr's near-black in every theme, because their contrast
+  is measured against yarr's own values. The one exception is the sync chip's
+  focus ring, which takes `--op-focus` (it clears 3:1 on the chip in every
+  preset).
+
+## what doesn't apply
+
+- **§15 AI models and §17 push notifications.** yarr doesn't use either, and
+  ignores `OUTPOST_AI_URL` / `OUTPOST_AI_TOKEN` if they are set.
+- **Webhooks.** yarr receives none, so it has nothing to put on a public path
+  and no signatures to verify.
+- **Making `/fever` public doesn't open it.** A request on a `public_paths`
+  entry carries no identity token, and behind the gateway yarr refuses every
+  request without one (`401`), Fever included. Listing `/fever` there gets a
+  Fever client nothing.
 
 ## secrets
 

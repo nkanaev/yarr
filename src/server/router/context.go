@@ -4,8 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"strconv"
 )
 
@@ -27,7 +28,8 @@ func (c *Context) Next() {
 func (c *Context) JSON(status int, data interface{}) {
 	body, err := json.Marshal(data)
 	if err != nil {
-		log.Fatal(err)
+		slog.Error(err.Error())
+		os.Exit(1)
 	}
 	c.Out.Header().Set("Content-Type", "application/json; charset=utf-8")
 	c.Out.WriteHeader(status)
