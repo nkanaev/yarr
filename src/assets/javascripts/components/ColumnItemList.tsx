@@ -1,6 +1,7 @@
 import { useComputed } from "@preact/signals";
 import type { Signal } from "@preact/signals";
-import { useEffect, useRef } from "preact/hooks";
+import type { RefObject } from "preact";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import api from "../api";
 import { scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
@@ -29,6 +30,7 @@ interface RowProps {
   selected: Signal<number | null>;
   feedTitle?: string;
   language: string;
+  rowRef: RefObject<HTMLDivElement | null>;
 }
 
 interface RowExpandableProps extends RowProps {
@@ -38,11 +40,12 @@ interface RowExpandableProps extends RowProps {
   handleRef: { current: ColumnItemViewHandle | null };
 }
 
-function Row({ item, selected, feedTitle, language }: RowProps) {
+function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
   const { t } = useI18n();
 
   return (
     <div
+      ref={selected.value === item.id ? rowRef : undefined}
       className="c-listitem d-flex flex-column user-select-none"
       role="radio"
       aria-checked={selected.value === item.id}
@@ -74,12 +77,14 @@ function RowExpandable({
   registry,
   settings,
   handleRef,
+  rowRef,
 }: RowExpandableProps) {
   const { t } = useI18n();
 
   return (
     <div className="c-listwrap">
       <div
+        ref={selected.value === item.id ? rowRef : undefined}
         className="c-listitem d-flex flex-column user-select-none"
         role="radio"
         aria-checked={selected.value === item.id}
@@ -149,6 +154,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
   const itemListRef = useRef<HTMLDivElement>(null);
   const spinnerRef = useRef<HTMLDivElement>(null);
   const itemViewRef = useRef<ColumnItemViewHandle>(null);
+  const selectedRef = useRef<HTMLDivElement | null>(null);
 
   // Load the next page when the loading indicator enters the viewport.
   // Re-runs after each page so short lists keep filling the column.
@@ -164,17 +170,24 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     return () => io.disconnect();
   }, [itemList, itemList.items.value.length, itemList.loading.value]);
 
-  // Reveal the selected item
-  useEffect(() => {
+  // Scroll to the selected item
+  useLayoutEffect(() => {
     if (itemList.selectedId.value === null) return;
-    const timer = setTimeout(() => {
-      const el = itemListRef.current;
-      if (!el) return;
-      const selected = el.querySelector('[aria-checked="true"]');
-      if (selected) scrollto(selected, el);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [itemList.selectedId.value]);
+
+    const scroll = itemListRef.current;
+    const target = selectedRef.current;
+    if (!scroll || !target) return;
+    if (isTwoColumn) {
+      // Expanded item shows its body below the row, so pin the row to the top.
+      const padding = parseFloat(getComputedStyle(scroll).paddingTop) || 0;
+      const targetY = target.getBoundingClientRect().y;
+      const scrollY = scroll.getBoundingClientRect().y;
+      const offset = targetY - scrollY + scroll.scrollTop;
+      scroll.scrollTo({ top: Math.round(offset - padding), behavior: "auto" });
+    } else {
+      scrollto(target, scroll);
+    }
+  }, [itemList.selectedId.value, isTwoColumn]);
 
   // Reset scroll when the item query changes
   useEffect(() => {
@@ -381,6 +394,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
               registry={registry}
               settings={settings}
               handleRef={itemViewRef}
+              rowRef={selectedRef}
             />
           ) : (
             <Row
@@ -389,6 +403,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
               selected={itemList.selectedId}
               feedTitle={registry.feedsById.value[item.feed_id]?.title}
               language={settings.values.language.value}
+              rowRef={selectedRef}
             />
           ),
         )}
