@@ -13,5 +13,8 @@ require (
 
 require (
 	github.com/godbus/dbus/v5 v5.1.0 // indirect
+	github.com/lhg/tg2rss v0.0.0
 	golang.org/x/text v0.38.0 // indirect
 )
+
+replace github.com/lhg/tg2rss => ../tg2rss

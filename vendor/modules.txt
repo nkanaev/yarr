@@ -29,6 +29,9 @@ github.com/expr-lang/expr/vm/runtime
 github.com/godbus/dbus/v5
 github.com/godbus/dbus/v5/introspect
 github.com/godbus/dbus/v5/prop
+# github.com/lhg/tg2rss v0.0.0 => ../tg2rss
+## explicit; go 1.21
+github.com/lhg/tg2rss
 # github.com/lib/pq v1.12.3
 ## explicit; go 1.21
 github.com/lib/pq
@@ -71,3 +74,4 @@ golang.org/x/text/internal/utf8internal
 golang.org/x/text/language
 golang.org/x/text/runes
 golang.org/x/text/transform
+# github.com/lhg/tg2rss => ../tg2rss

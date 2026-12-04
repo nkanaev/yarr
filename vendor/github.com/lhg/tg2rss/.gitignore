@@ -1,0 +1,4 @@
+/tg2rss
+dist/
+.idea/
+*.log

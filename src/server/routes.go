@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nkanaev/yarr/src/content/htmlutil"
+	"github.com/nkanaev/yarr/src/ext"
 	"github.com/nkanaev/yarr/src/content/readability"
 	"github.com/nkanaev/yarr/src/content/sanitizer"
 	"github.com/nkanaev/yarr/src/content/silo"
@@ -69,6 +70,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/opml/export", secure(s.handleOPMLExport))
 	mux.HandleFunc("/page", secure(s.handlePageCrawl))
 	mux.HandleFunc("/logout", secure(s.handleLogout))
+
+	for _, svc := range ext.HTTPServices() {
+		prefix, h := svc.Mount()
+		var authed func(*http.Request) bool
+		if s.Auth != nil {
+			authed = s.Auth.IsAuthenticated
+		}
+		mux.Handle(prefix, ext.Guard(prefix, s.BasePath, authed, h))
+	}
 
 	handler := middleware.Base(mux, s.BasePath)
 

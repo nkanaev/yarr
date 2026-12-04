@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/nkanaev/yarr/src/assets"
 	"github.com/nkanaev/yarr/src/client"
+	"github.com/nkanaev/yarr/src/ext"
 	"github.com/nkanaev/yarr/src/platform"
 	"github.com/nkanaev/yarr/src/server"
 	"github.com/nkanaev/yarr/src/storage"
@@ -194,6 +196,11 @@ func main() {
 		log.Fatal("Invalid client timeout: ", err)
 	}
 
+	extBase := ""
+	if basepath != "" {
+		extBase = "/" + strings.Trim(basepath, "/")
+	}
+
 	httpTimeout := client.DefaultTimeout()
 	httpTimeout.Request = timeoutDuration
 	httpTimeout.ResponseHeader = 0
@@ -201,6 +208,7 @@ func main() {
 		Timeout(httpTimeout).
 		Middleware(
 			client.UserAgent("Yarr/"+Version),
+			ext.InternalAuth(extBase),
 			client.ConditionalRequests(worker.NewFeedStateStore(store)),
 		).
 		Build()
@@ -233,5 +241,10 @@ func main() {
 	}
 	wrk.StartFeedCleaner()
 	wrk.SetRefreshRate(store.GetSettings().RefreshRate)
+
+	extCtx, stopExt := context.WithCancel(context.Background())
+	waitExt := ext.Start(extCtx)
 	platform.Start(srv)
+	stopExt()
+	waitExt()
 }
