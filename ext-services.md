@@ -52,7 +52,7 @@ Stock behaviour is unchanged unless you build with `-tags tg2rss`.
 | Variable | Meaning |
 |---|---|
 | `TG2RSS_RULES` | path to a `rules.json` (block/alert regex rules; missing file is fine) |
-| `TG2RSS_DNS` | optional resolver override, e.g. `1.1.1.1:53` (needed on Android/Termux, which has no `resolv.conf`) |
+| `TG2RSS_DNS` | resolver override for the *standalone* tg2rss binary only; inside yarr use `YARR_DNS` |
 | `TG2RSS_PUBLIC_URL` | public base for image/link URLs inside feeds, e.g. `https://news.example.com/ext/tg2rss` — set it if you read yarr through a tunnel/reverse proxy |
 | `TG2RSS_CACHE_SIZE` | max number of cached feeds, one entry per `tg/<channel>` or `cnyes/<category>` across all feeds (default 256; oldest evicted first) |
 | `TG2RSS_ADDR` | optional: also open a separate listener (legacy standalone behaviour) |
@@ -111,10 +111,10 @@ Prerequisites: Go, Node/npm, a C compiler (Xcode command line tools on macOS), a
     echo "user:password" > .yarr-auth && chmod 600 .yarr-auth
 
     # 4. run in the background (settings via env; see yarrctl.sh header)
-    env YARR_HOME=$PWD TG2RSS_DNS= TUNNEL_NAME= GOMEMLIMIT=512MiB sh yarrctl.sh start
+    env YARR_HOME=$PWD TUNNEL_NAME= GOMEMLIMIT=512MiB sh yarrctl.sh start
 
-(`env VAR=value cmd` works in bash, zsh and fish.) On a Mac, `TG2RSS_DNS=` (empty) keeps the system resolver and
-`TUNNEL_NAME=` (empty) disables the cloudflared tunnel; the script's defaults are tuned for the phone.
+(`env VAR=value cmd` works in bash, zsh and fish.) `TUNNEL_NAME=` (empty) disables the cloudflared tunnel, and
+`GOMEMLIMIT` is raised from the phone-sized default. On a Mac the system DNS resolver is used.
 
 ## Background control (`etc/yarrctl.sh`)
 Same script on macOS, Linux and Termux. It keeps `yarr.pid` and `yarr.log` in `$YARR_HOME` (default `~`) and only
@@ -127,12 +127,18 @@ ever signals the PID it recorded, so it cannot kill an unrelated yarr.
     tail -f $YARR_HOME/yarr.log
 
 Defaults (override via environment): `YARR_ADDR=127.0.0.1:7070`, `YARR_REFRESH_RATE=10m`,
-`YARR_AUTHFILE=$YARR_HOME/.yarr-auth`, `TG2RSS_RULES=$YARR_HOME/rules.json`, `TG2RSS_DNS=1.1.1.1:53`,
+`YARR_AUTHFILE=$YARR_HOME/.yarr-auth`, `TG2RSS_RULES=$YARR_HOME/rules.json`, `YARR_DNS=1.1.1.1:53` (only when run inside Termux; otherwise unset),
 `GOMEMLIMIT=32MiB`, `GOGC=50`, `TUNNEL_NAME=mynews` (a cloudflared tunnel started alongside if `cloudflared` is installed).
 It starts without login (and warns) if the auth file is missing. A stale pid file after a crash or reboot is detected
 and replaced. The script does not start at boot; add it to your own login item/launchd job if you want that.
 
 Manual alternative without the script: `nohup ./yarr -db yarr.db >> yarr.log 2>&1 &`; stop with `kill <pid>`.
+
+## DNS override (`YARR_DNS`, Android/Termux)
+Termux has no `/etc/resolv.conf`, so Go's built-in resolver cannot reach the LAN gateway's DNS and every fetch fails.
+Set `YARR_DNS=1.1.1.1:53` (or just `1.1.1.1`) to make yarr — its feed crawler and tg2rss — query that server over UDP.
+It is **off by default** (macOS/Linux/Windows keep the system resolver); `yarrctl.sh` turns it on automatically
+only when it detects Termux, and you can override it, e.g. `YARR_DNS=8.8.8.8` or `YARR_DNS=` (empty) to disable.
 
 ## Address, port and LAN access
 yarr listens on `127.0.0.1:7070` by default (this machine only). Change it with `-addr host:port` or `YARR_ADDR`

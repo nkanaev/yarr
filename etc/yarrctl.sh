@@ -4,6 +4,7 @@
 #   yarr  yarr.db  .yarr-auth ("user:pass")  rules.json  yarr.log  yarr.pid  cf.log  cf.pid
 # Settings (override via environment):
 #   YARR_ADDR=127.0.0.1:7070   YARR_REFRESH_RATE=10m   TG2RSS_CACHE_SIZE=256
+#   YARR_DNS=1.1.1.1:53        resolver override (default only on Termux; empty = system resolver)
 #   TG2RSS_PUBLIC_URL=https://your.domain/ext/tg2rss   (only if you read via a tunnel)
 #   TUNNEL_NAME=mynews         cloudflared tunnel to run alongside; set empty to disable
 set -u
@@ -14,7 +15,9 @@ export YARR_ADDR=${YARR_ADDR:-127.0.0.1:7070}
 export YARR_REFRESH_RATE=${YARR_REFRESH_RATE:-10m}
 export YARR_AUTHFILE=${YARR_AUTHFILE:-$DIR/.yarr-auth}
 export TG2RSS_RULES=${TG2RSS_RULES:-$DIR/rules.json}
-export TG2RSS_DNS=${TG2RSS_DNS-1.1.1.1:53}      # Android has no resolv.conf; set empty on Mac
+# Termux has no resolv.conf, so there yarr needs an explicit DNS server (YARR_DNS); elsewhere use the system resolver.
+case "${PREFIX:-}" in *com.termux*) DEFAULT_DNS=1.1.1.1:53 ;; *) DEFAULT_DNS= ;; esac
+export YARR_DNS=${YARR_DNS-$DEFAULT_DNS}
 export GOMEMLIMIT=${GOMEMLIMIT:-32MiB} GOGC=${GOGC:-50}
 TUNNEL_NAME=${TUNNEL_NAME-mynews}
 
