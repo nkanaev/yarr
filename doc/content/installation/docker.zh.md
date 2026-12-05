@@ -16,6 +16,8 @@ weight: 3
 
 数据库存储在数据卷 `yarr-data` 中。
 
+镜像默认设置 `YARR_ADDR=0.0.0.0:7070` 和 `YARR_DB=/data/yarr.db`。可在镜像名之后添加[命令行参数]({{< relref "command-line" >}})，或通过 `YARR_*` 环境变量（`-e`）传入，两者都会覆盖这些默认值。
+
 ## Docker Compose 与 PostgreSQL
 
 要结合 PostgreSQL 运行 yarr，请使用 `docker-compose.yml` 文件：
