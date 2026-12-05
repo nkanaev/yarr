@@ -3263,6 +3263,16 @@ body[data-motion="reduce"] *::after {
   }
 }
 .view-label { display: none; font-size: var(--text-meta); font-weight: 600; }
+/* The labels' width is the font's: in a sans wider than the one the
+   breakpoints were judged in (the Outpost theme's system-ui on Linux) the
+   row ran past its column and the menu slid under the article list, where
+   it couldn't be clicked. The labels give way instead, the menu never. Desk
+   layout only, so a phone's controls keep their 44px minimum. */
+.view-toolbar > .settings-dropdown { flex-shrink: 0; }
+@media (min-width: 992px) {
+  .view-toolbar > .toolbar-item { min-width: 0; }
+  .view-toolbar .view-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 @container (min-width: 280px) {
   .view-toolbar .view-label { display: inline; }
   .view-toolbar .view-icon { display: none; }

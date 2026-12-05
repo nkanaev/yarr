@@ -123,6 +123,20 @@ test('frame: absent, no way home is guessed and sign-out keeps the gateway path'
   await expect(page.locator('.settings-dropdown form')).toHaveAttribute('action', '/.outpost/logout')
 })
 
+// The view labels' width is the font's. In a sans wider than the one the bar
+// was laid out in (the theme's system-ui on Linux) the row ran past the
+// column and the menu slid under the article list; here letter-spacing
+// stands in for that font, so the check holds whatever fonts are installed.
+test('frame: absent, a wide font still leaves the menu in its column', async ({ page }) => {
+  await open(page, { css: night + '.view-label { letter-spacing: .25em; }' })
+  await expect(page.locator('.view-label').first()).toBeVisible()
+  expect(await page.evaluate(() => {
+    const col = document.querySelector('#col-feed-list').getBoundingClientRect()
+    return document.querySelector('.settings-dropdown').getBoundingClientRect().right <= col.right
+  })).toBe(true)
+  await openMenu(page)
+})
+
 test('frame: an unusable portal URL or a foreign sign-out is ignored', async ({ page }) => {
   await open(page, { frame: { ...SIGNED_IN, portal: { name: 'x', url: 'javascript:alert(1)' } } })
   await page.waitForTimeout(300)
