@@ -216,6 +216,11 @@ body {
   /* Selected list rows (feeds, articles): a soft filing-colour tint under
      primary text. Declared on body so it resolves the selected accent. */
   --selected-bg: color-mix(in oklab, var(--accent) var(--selected-mix), var(--surface-base));
+  /* The two small steps under --text-small (meta lines, captions), in
+     proportion to the body size, so the Outpost theme's sizes carry them;
+     on body for the same reason (they resolve its --text-base). */
+  --text-meta: max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .8));
+  --text-caption: max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .75));
 
   overscroll-behavior: none;
   background-color: var(--surface-box);
@@ -322,6 +327,46 @@ body[data-outpost] .card-action-pill.action-instapaper {
 }
 body[data-outpost] .sync-chip-btn:focus-visible { outline-color: var(--focus-ring); }
 
+/* The theme's sizes (service spec, "Sizes come from the theme too"), under
+   the same gate as its colours. Outside it these roles are unset, and every
+   rule that reads one names yarr's own value as its fallback
+   (var(--text-base, 1rem)), so yarr's own themes, and an Outpost whose theme
+   carries no sizes, look exactly as they did. That is also why the roles
+   with more than one value in yarr (control heights, the large steps,
+   heading weights) are mapped bare: a missing token leaves the role unset
+   and each rule falls back to its own value. Sizes are chrome only: the
+   article keeps the reading size the reader chose (.content's inline size
+   and em headings), and the layout stays yarr's. */
+body[data-outpost] {
+  --text-base: var(--op-text-base, 1rem);
+  --text-small: var(--op-text-sm, .875rem);
+  --text-xl: var(--op-text-xl);
+  --text-2xl: var(--op-text-2xl);
+  /* small text derived below the scale never drops under 12px (the theme's
+     own small step never does); with no sizes this is unset */
+  --text-floor: min(var(--op-text-sm), .75rem);
+  --leading: var(--op-leading, 1.5);
+  --weight-strong: var(--op-weight-strong);
+  --space: var(--op-space, .5rem);
+  --control-height: var(--op-control-height);
+  /* the toolbar holds a control with half a unit to spare, as yarr's touch
+     toolbar does (3rem around 44px); it reads --control-height so it grows
+     with the coarse-pointer 44px below rather than clipping it */
+  --toolbar-height: calc(var(--control-height, var(--op-control-height)) + var(--op-space) * .5);
+  --view-item-pad: calc(var(--op-space) * .625);
+}
+/* a touch target stays 44px at any density, as the portal's do */
+@media (pointer: coarse) {
+  body[data-outpost] { --control-height: max(var(--op-control-height), 2.75rem); }
+}
+/* The tokens are rem, meaning the viewer's own default size (16px unless
+   they changed it), so yarr's fixed 15px root gives way while the theme's
+   sizes are in force. The calc is 1rem when the theme carries sizes and
+   15px when it doesn't, so an Outpost without them changes nothing. */
+html:has(> body[data-outpost]) {
+  font-size: calc(var(--op-text-base, 15px) - var(--op-text-base, 1rem) + 1rem) !important;
+}
+
 /* PWA standalone: safe area insets for notched devices */
 @supports (padding: env(safe-area-inset-top)) {
   body {
@@ -386,7 +431,7 @@ select.form-control:not([multiple]):not([size]) {
 
 .settings-dropdown .dropdown-item,
 .settings-dropdown .dropdown-header {
-  padding: .375rem 1rem;
+  padding: calc(var(--space, .5rem) * .75) calc(var(--space, .5rem) * 2);
 }
 
 .settings-dropdown .dropdown-divider {
@@ -478,7 +523,7 @@ select.form-control:not([multiple]):not([size]) {
      numbers, so they're set in mono. */
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: .78rem;
+  font-size: max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .78));
   font-variant-numeric: tabular-nums;
 }
 
@@ -509,11 +554,11 @@ select.form-control:not([multiple]):not([size]) {
 }
 
 .selectgroup + .selectgroup {
-  margin-top: .25rem;
+  margin-top: calc(var(--space, .5rem) * .5);
 }
 
 .selectgroup-label {
-  padding: .375rem .5rem;
+  padding: calc(var(--space, .5rem) * .75) var(--space, .5rem);
   border-radius: var(--radius);
   overflow-wrap: break-word;
 }
@@ -598,6 +643,18 @@ select.form-control:not([multiple]):not([size]) {
   box-shadow: none;
 }
 
+/* Under the Outpost theme buttons and fields are the theme's control height,
+   so a row of them lines up. Padding makes up the height, which centres the
+   label in a link or a label drawn as a button as well as in a <button>
+   (2px is the border). With no control height the second term is negative
+   and yarr's own padding stands. */
+.btn-default,
+.btn-primary,
+.form-control:not(.form-control-sm) {
+  padding-top: max(calc(var(--space, .5rem) * .75), calc((var(--control-height, 0px) - 1lh - 2px) / 2));
+  padding-bottom: max(calc(var(--space, .5rem) * .75), calc((var(--control-height, 0px) - 1lh - 2px) / 2));
+}
+
 .btn-outline {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
@@ -654,8 +711,8 @@ select.form-control:not([multiple]):not([size]) {
 }
 
 .toolbar {
-  min-height: 2rem !important;
-  max-height: 2rem !important;
+  min-height: var(--toolbar-height, 2rem) !important;
+  max-height: var(--toolbar-height, 2rem) !important;
 }
 
 /* Empty reading-pane header: continues the top-bar divider across the pane
@@ -672,8 +729,9 @@ select.form-control:not([multiple]):not([size]) {
   text-decoration: none;
   user-select: none;
   border: 1px solid transparent;
-  padding: .25rem .5rem;
-  font-size: 1rem;
+  padding: calc(var(--space, .5rem) * .5) var(--space, .5rem);
+  min-height: var(--control-height, auto);
+  font-size: var(--text-base, 1rem);
   border-radius: var(--radius-control);
   line-height: 1;
   color: inherit;
@@ -746,7 +804,8 @@ select.form-control:not([multiple]):not([size]) {
 .toolbar-search {
   border: none;
   border-radius: var(--radius-control);
-  padding: .25rem .5rem;
+  padding: calc(var(--space, .5rem) * .5) var(--space, .5rem);
+  min-height: var(--control-height, auto);
   line-height: 1;
 }
 
@@ -840,7 +899,7 @@ select.form-control:not([multiple]):not([size]) {
   border-bottom: 1px solid var(--border-subtle);
   background-color: transparent;
   color: var(--text-primary);
-  font-size: 1rem;
+  font-size: var(--text-base, 1rem);
   padding: 0.8rem 1rem;
   outline: none;
 }
@@ -855,7 +914,7 @@ select.form-control:not([multiple]):not([size]) {
 /* A quiet caption, not a tracked-uppercase eyebrow: the rows carry the
    weight, the label only marks where one group ends. */
 .command-palette-group {
-  font-size: 0.75rem;
+  font-size: var(--text-caption);
   color: var(--text-tertiary);
   padding: 0.6rem 1rem 0.2rem;
 }
@@ -886,7 +945,7 @@ select.form-control:not([multiple]):not([size]) {
 
 .command-palette-row .cmd-hint {
   flex-shrink: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-caption);
   padding: 0.05rem 0.35rem;
   border: 1px solid var(--text-tertiary);
   border-radius: var(--radius-control);
@@ -1199,13 +1258,13 @@ a {
 #item-list-scroll {
   background-color: var(--surface-base);
 }
-#item-list-scroll { padding: .375rem; }
+#item-list-scroll { padding: calc(var(--space, .5rem) * .75); }
 #item-list-scroll .selectgroup + .selectgroup { margin-top: 0; }
 #item-list-scroll .selectgroup-label.item-row {
   display: grid;
   grid-template-columns: .75rem minmax(0, 1fr);
-  column-gap: .375rem;
-  padding: .7rem .75rem .7rem .375rem;
+  column-gap: calc(var(--space, .5rem) * .75);
+  padding: calc(var(--space, .5rem) * 1.4) calc(var(--space, .5rem) * 1.5) calc(var(--space, .5rem) * 1.4) calc(var(--space, .5rem) * .75);
   border-radius: var(--radius);
 }
 #item-list-scroll .selectgroup input:checked + .selectgroup-label {
@@ -1220,7 +1279,7 @@ a {
 .item-mark .icon-small { margin: 0 !important; }
 .item-row.is-unread .item-mark { color: var(--text-primary); }
 .item-title {
-  font-size: 1.0667rem;
+  font-size: calc(var(--text-base, 1rem) * 1.0667);
   line-height: 1.35;
   color: var(--text-secondary);
   display: -webkit-box;
@@ -1238,7 +1297,7 @@ a {
   align-items: baseline;
   min-width: 0;
   margin-top: .3rem;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   line-height: 1.3;
   color: var(--text-tertiary);
   white-space: nowrap;
@@ -1296,7 +1355,7 @@ a {
   margin: 0;
   min-width: 0;
   font-size: var(--text-small);
-  font-weight: 600;
+  font-weight: var(--weight-strong, 600);
   line-height: 1.3;
   color: var(--text-primary);
 }
@@ -1315,11 +1374,11 @@ a {
   flex-shrink: 0;
   margin-left: auto;
   padding: 0 .5rem;
-  min-height: 2rem;
+  min-height: var(--control-height, 2rem);
   border: 0;
   border-radius: var(--radius);
   background: none;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
@@ -1332,7 +1391,7 @@ a {
 .stack-heading-action .icon { width: 1rem; height: 1rem; }
 @media (hover: hover) { .stack-heading-action:hover { background-color: var(--surface-hover); color: var(--text-primary); } }
 @media (pointer: coarse) {
-  .stack-heading-action { min-height: 44px; }
+  .stack-heading-action { min-height: var(--control-height, 44px); }
 }
 
 /* phones: the stack heading's actions crowd out the count first */
@@ -1371,7 +1430,7 @@ a {
   border: 0;
   background: none;
   color: var(--text-tertiary);
-  font-size: .75rem;
+  font-size: var(--text-caption);
 }
 .dropdown-item:has(.menu-kbd) { display: flex; align-items: center; }
 /* Every item with an icon lays out the same way, so a label starts at the
@@ -1397,7 +1456,7 @@ kbd {
   border-radius: var(--radius-control);
   background: none;
   color: var(--text-secondary);
-  font: 500 .75rem/1.5 var(--font-mono);
+  font: 500 var(--text-caption)/1.5 var(--font-mono);
   text-align: center;
 }
 kbd + kbd { margin-left: .2em; }
@@ -1413,8 +1472,8 @@ kbd + kbd { margin-left: .2em; }
 /* the shortcut sheet's group headings */
 .shortcut-table .shortcut-group {
   padding-top: 1rem;
-  font-size: .8rem;
-  font-weight: 600;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-strong, 600);
   text-align: left;
   color: var(--text-secondary);
 }
@@ -1428,7 +1487,7 @@ kbd + kbd { margin-left: .2em; }
 .card-legend-btn {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: var(--control-height, 36px);
   padding: 0 .4rem;
   margin: 0 -.4rem;
   border-radius: var(--radius);
@@ -1437,7 +1496,7 @@ kbd + kbd { margin-left: .2em; }
   white-space: nowrap;
 }
 @media (hover: hover) { .card-legend-btn:hover { background: var(--surface-hover); color: var(--text-primary); } }
-@media (pointer: coarse) { .card-legend-btn { min-height: 44px; } }
+@media (pointer: coarse) { .card-legend-btn { min-height: var(--control-height, 44px); } }
 /* With a keyboard, the legend names each verb's key; the caps stand in for
    the swipe chevrons at the ends, since the arrow says the direction too. */
 .legend-kbd {
@@ -1448,7 +1507,7 @@ kbd + kbd { margin-left: .2em; }
   border-radius: var(--radius-control);
   background: none;
   color: var(--text-tertiary);
-  font: 600 .7rem/1.4 var(--font-sans);
+  font: 600 max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .7))/1.4 var(--font-sans);
 }
 @media (hover: hover) and (pointer: fine) {
   .card-view-legend .legend-kbd { display: inline-block; }
@@ -1462,7 +1521,7 @@ kbd + kbd { margin-left: .2em; }
 /* the menu's version line is a caption, not an item */
 .dropdown-caption {
   padding: .25rem 1rem .35rem;
-  font-size: .75rem;
+  font-size: var(--text-caption);
   color: var(--text-tertiary);
   cursor: default;
 }
@@ -1477,7 +1536,7 @@ kbd + kbd { margin-left: .2em; }
   justify-content: flex-end;
   gap: .4rem;
   padding-right: .75rem;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   color: var(--text-tertiary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1613,7 +1672,7 @@ kbd + kbd { margin-left: .2em; }
   background-color: var(--status-attention-fill);
   color: var(--on-status-fill);
   text-align: center;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   font-weight: 500;
   line-height: var(--offline-banner-h);
 }
@@ -1872,7 +1931,7 @@ kbd + kbd { margin-left: .2em; }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: var(--text-meta);
   color: var(--text-tertiary);
   margin-bottom: 0.75rem;
 }
@@ -1887,7 +1946,7 @@ kbd + kbd { margin-left: .2em; }
 .triage-card-domain {
   /* the excerpt takes the card's slack; the header lines keep their height */
   flex-shrink: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-caption);
   color: var(--text-tertiary);
   margin-top: -0.5rem;
   margin-bottom: 0.75rem;
@@ -1898,8 +1957,8 @@ kbd + kbd { margin-left: .2em; }
 
 .triage-card-title {
   font-family: var(--font-sans);
-  font-size: 1.4rem;
-  font-weight: 600;
+  font-size: var(--text-xl, 1.4rem);
+  font-weight: var(--weight-strong, 600);
   line-height: 1.25;
   margin-top: 0;
   margin-bottom: 0.75rem;
@@ -1913,7 +1972,7 @@ kbd + kbd { margin-left: .2em; }
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  font-size: 1rem;
+  font-size: var(--text-base, 1rem);
   line-height: 1.6;
   color: var(--text-primary);
   overflow-wrap: break-word;
@@ -1942,7 +2001,7 @@ kbd + kbd { margin-left: .2em; }
    expanding never changes the voice. Paragraph breaks survive (pre-line). */
 .triage-card-excerpt {
   white-space: pre-line;
-  font-size: 1rem;
+  font-size: var(--text-base, 1rem);
   line-height: 1.6;
   color: var(--text-secondary);
   /* the one growable region: takes the slack and scrolls when content is
@@ -2019,7 +2078,7 @@ kbd + kbd { margin-left: .2em; }
   margin-top: 0.75rem;
   padding-top: 0.5rem;
   border-top: 1px solid rgba(128,128,128,0.1);
-  font-size: 0.8rem;
+  font-size: var(--text-meta);
   /* Muted but legible — 0.35 opacity was well below AA (detector-flagged). */
   color: var(--text-tertiary);
 }
@@ -2115,7 +2174,7 @@ kbd + kbd { margin-left: .2em; }
 }
 
 .card-stat-number {
-  font-size: 2rem;
+  font-size: var(--text-2xl, 2rem);
   font-weight: 700;
 }
 
@@ -2124,8 +2183,8 @@ kbd + kbd { margin-left: .2em; }
 }
 
 .card-done-title {
-  font-size: 1.5rem;
-  font-weight: 650;
+  font-size: var(--text-xl, 1.5rem);
+  font-weight: var(--weight-strong, 650);
   letter-spacing: -.01em;
 }
 
@@ -2219,7 +2278,7 @@ kbd + kbd { margin-left: .2em; }
   display: inline-flex;
   align-items: center;
   gap: .35rem;
-  min-height: 2rem;
+  min-height: var(--control-height, 2rem);
   padding: .25rem .85rem;
   /* star is the keeper verb, so it is drawn in the marker */
   border: 1px solid var(--accent);
@@ -2239,7 +2298,7 @@ kbd + kbd { margin-left: .2em; }
   outline-offset: 2px;
 }
 @media (pointer: coarse) {
-  .card-star-btn { min-height: 44px; }
+  .card-star-btn { min-height: var(--control-height, 44px); }
 }
 
 /* Card hint copy follows the input: tap on touch, Enter with a keyboard. */
@@ -2702,7 +2761,7 @@ body[data-motion="reduce"] *::after {
   border-radius: var(--radius-control);
   background: none;
   color: rgba(255, 255, 255, .8);
-  font: 600 .7rem/1.4 var(--font-sans);
+  font: 600 max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .7))/1.4 var(--font-sans);
 }
 .app-toast-btn:focus-visible {
   outline: 2px solid #fff;
@@ -2844,8 +2903,8 @@ body[data-motion="reduce"] *::after {
 .settings-panel .settings-group { margin-bottom: 2rem; }
 .settings-panel .settings-group:last-child { margin-bottom: .5rem; }
 .settings-panel .settings-title {
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: var(--text-base, 1rem);
+  font-weight: var(--weight-strong, 650);
   color: var(--text-primary);
   padding-bottom: .35rem;
   margin-bottom: .9rem;
@@ -2952,13 +3011,13 @@ body[data-motion="reduce"] *::after {
 }
 .settings-panel .settings-label {
   display: block;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   color: var(--text-tertiary);
   margin-bottom: .35rem;
 }
 /* a line saying where a setting's value comes from (the Outpost theme) */
 .settings-panel .settings-note {
-  font-size: .8rem;
+  font-size: var(--text-meta);
   color: var(--text-secondary);
   margin: .4rem 0 0;
 }
@@ -3035,7 +3094,7 @@ body[data-motion="reduce"] *::after {
 }
 .segmented > * {
   flex: 1;
-  min-height: 36px;
+  min-height: var(--control-height, 36px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3045,7 +3104,7 @@ body[data-motion="reduce"] *::after {
 }
 .segmented > *:first-child { border-left: 0; }
 /* full 44px targets where a finger presses them; a desk needs less weight */
-@media (pointer: coarse) { .segmented > * { min-height: 44px; } }
+@media (pointer: coarse) { .segmented > * { min-height: var(--control-height, 44px); } }
 .segmented > button {
   background: transparent;
   color: var(--text-primary);
@@ -3112,7 +3171,16 @@ body[data-motion="reduce"] *::after {
    wordmark steps aside until there is room for both. Narrow sidebars keep
    the icons; the stack heading names the view either way. */
 .view-toolbar { container-type: inline-size; }
-.view-label { display: none; font-size: .8rem; font-weight: 600; }
+/* the Outpost theme's type can run larger than yarr's 15px, so in a sidebar
+   about as narrow as its default 300px the labels sit closer and the row
+   still fits */
+@container (max-width: 339px) {
+  .view-toolbar .toolbar-item {
+    padding-left: var(--view-item-pad, var(--space, .5rem));
+    padding-right: var(--view-item-pad, var(--space, .5rem));
+  }
+}
+.view-label { display: none; font-size: var(--text-meta); font-weight: 600; }
 @container (min-width: 280px) {
   .view-toolbar .view-label { display: inline; }
   .view-toolbar .view-icon { display: none; }
@@ -3134,14 +3202,14 @@ body[data-motion="reduce"] *::after {
    beside Star, quieter than the keeper verb. On a phone it takes Listen's
    room in the legend; Listen stays in the reader. */
 .card-legend-btn.card-skip-btn {
-  min-height: 2rem;
+  min-height: var(--control-height, 2rem);
   margin: 0 .5rem 0 0;
   padding: .25rem .85rem;
   border: 1px solid var(--border-strong);
   background: var(--surface-base);
   color: var(--text-primary);
 }
-@media (pointer: coarse) { .card-legend-btn.card-skip-btn { min-height: 44px; } }
+@media (pointer: coarse) { .card-legend-btn.card-skip-btn { min-height: var(--control-height, 44px); } }
 @media (max-width: 767.98px) {
   .card-view-legend.has-skip .card-listen-btn { display: none; }
   .card-view-legend.has-skip .card-star-btn { margin-right: 0 !important; }

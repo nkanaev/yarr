@@ -61,9 +61,10 @@ func TestOutpostThemeDefault(t *testing.T) {
 }
 
 // Every --op-* token app.css reads is one the Outpost service spec defines
-// ("Using the Outpost theme"), and every read sits in the [data-outpost]
-// block, which app.js sets only once the theme's tokens are there: that gate
-// is what keeps yarr's own palette when the theme is absent.
+// ("Using the Outpost theme"), and every read sits in a rule whose selector
+// carries [data-outpost], which app.js sets only once the theme's tokens are
+// there: that gate is what keeps yarr's own palette and sizes when the theme
+// is absent.
 func TestOutpostThemeTokens(t *testing.T) {
 	raw, err := os.ReadFile("../assets/stylesheets/app.css")
 	if err != nil {
@@ -73,7 +74,9 @@ func TestOutpostThemeTokens(t *testing.T) {
 	known := map[string]bool{}
 	for _, k := range strings.Fields(`bg surface surface-raised rule text text-press text-dim field-edge
 		accent on-accent focus focus-core danger danger-plate on-danger danger-ink ok warn
-		font-sans font-mono radius radius-pill`) {
+		font-sans font-mono radius radius-pill
+		text-base text-sm text-lg text-xl text-2xl text-ratio leading weight-strong
+		space control-height density`) {
 		known[k] = true
 	}
 	start := strings.Index(css, "[data-outpost] {")
@@ -81,7 +84,7 @@ func TestOutpostThemeTokens(t *testing.T) {
 		t.Fatal("app.css has no [data-outpost] block")
 	}
 	end := start + strings.Index(css[start:], "}")
-	uses := regexp.MustCompile(`var\(--op-([a-z-]+)`).FindAllStringSubmatchIndex(css, -1)
+	uses := regexp.MustCompile(`var\(--op-([a-z0-9-]+)`).FindAllStringSubmatchIndex(css, -1)
 	if len(uses) == 0 {
 		t.Fatal("app.css reads no --op-* token")
 	}
@@ -90,8 +93,10 @@ func TestOutpostThemeTokens(t *testing.T) {
 		if !known[name] {
 			t.Errorf("app.css reads --op-%s, which the Outpost theme does not define", name)
 		}
-		if m[0] < start || m[0] > end {
-			t.Errorf("app.css reads --op-%s outside the [data-outpost] block", name)
+		open := strings.LastIndex(css[:m[0]], "{")
+		sel := css[strings.LastIndex(css[:open], "}")+1 : open]
+		if !strings.Contains(sel, "[data-outpost]") {
+			t.Errorf("app.css reads --op-%s outside a [data-outpost] rule", name)
 		}
 	}
 	// One lamp: the focus token is for focus, and red is for errors only.
