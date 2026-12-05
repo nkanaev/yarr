@@ -1,3 +1,11 @@
+// A smooth scroll is motion the theme's durations can't reach, so it stops
+// for a reader who asked for less: the OS setting or the in-app Motion.
+function scrollBehavior() {
+  var reduce = document.body.dataset.motion === 'reduce' ||
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  return reduce ? 'auto' : 'smooth'
+}
+
 var helperFunctions = {
   scrollContent: function(direction) {
     var padding = 40
@@ -8,7 +16,7 @@ var helperFunctions = {
     var newpos = scroll.scrollTop + (height - padding) * direction
 
     if (typeof scroll.scrollTo == 'function') {
-      scroll.scrollTo({top: newpos, left: 0, behavior: 'smooth'})
+      scroll.scrollTo({top: newpos, left: 0, behavior: scrollBehavior()})
     } else {
       scroll.scrollTop = newpos
     }
@@ -23,7 +31,7 @@ var helperFunctions = {
 
     // a held key repeats faster than a smooth scroll settles; jump instead
     if (typeof scroll.scrollTo == 'function' && !repeat) {
-      scroll.scrollTo({top: newpos, left: 0, behavior: 'smooth'})
+      scroll.scrollTo({top: newpos, left: 0, behavior: scrollBehavior()})
     } else {
       scroll.scrollTop = newpos
     }

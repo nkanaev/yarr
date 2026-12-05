@@ -251,9 +251,10 @@ body {
    under --op-bg. Below the block, through these roles: the key caps are a
    raised control, the Instapaper pill takes the accent (a brand is no
    reason to leave the tokens), and the sync chip's focus is the theme's.
-   Not mapped, on purpose: the toast and scrim (always dark, their contrast
-   is measured against yarr's values; --op-focus still clears 3:1 on the
-   chip in every preset). The selector outranks
+   Not mapped, on purpose: the toast (always dark, its contrast is measured
+   against yarr's values; --op-focus still clears 3:1 on the chip in every
+   preset). The scrim, borders, shadows, focus ring, motion and icons are
+   mapped at the end of the block. The selector outranks
    .theme-dark[data-accent] so the theme's accent beats the filing colour. */
 body:is(.theme-light, .theme-dark)[data-outpost] {
   --font-sans: var(--op-font-sans);
@@ -297,6 +298,32 @@ body:is(.theme-light, .theme-dark)[data-outpost] {
   background-color: var(--op-bg);
   caret-color: var(--op-focus);
   accent-color: var(--accent);
+
+  /* Borders, shadows, the scrim, the focus ring, motion and icons
+     ("The tokens" and the paragraphs after it). Like the sizes below, each
+     is mapped bare: under a theme that doesn't carry the token the role is
+     unset, and every rule that reads it names yarr's own value as its
+     fallback (var(--duration-fast, .12s)). */
+  /* rules and a floating layer's rim; may be 0px */
+  --border-width: var(--op-border-width);
+  /* a control's or a field's own edge never goes under 1px */
+  --edge-width: max(var(--op-border-width), 1px);
+  /* a raised control, and a floating layer (menu, popover, dialog); a flat
+     theme sets both to none, and the layer's rim still sets it off */
+  --shadow-1: var(--op-shadow-1);
+  --shadow-2: var(--op-shadow-2);
+  --overlay: var(--op-overlay);
+  --focus-width: var(--op-focus-width);
+  --focus-offset: var(--op-focus-offset);
+  /* 0ms for a viewer who asked for reduced motion, and in some themes */
+  --duration-fast: var(--op-duration-fast);
+  --duration: var(--op-duration);
+  --ease: var(--op-ease);
+  /* em of the text beside the icon; the stroke is on yarr's 24-unit grid */
+  --icon-size: var(--op-icon-size);
+  --icon-stroke: var(--op-icon-stroke);
+  --icon-join: var(--op-icon-join);
+  --icon-cap: var(--op-icon-cap);
 }
 /* A dialog is a panel on the ground, not a raised control: on the raised
    fill the theme's field edge falls just short of 3:1 in some themes, and
@@ -306,6 +333,11 @@ body[data-outpost] .custom-modal .modal-close,
 body[data-outpost] .command-palette-dialog {
   background-color: var(--surface-dialog);
 }
+/* A floating layer's rim is the theme's rule (service spec), so with the
+   floating shadow (--shadow-2) it stands off in a flat theme too, where
+   that shadow is none. */
+body[data-outpost] { --overlay-edge: var(--border-subtle); }
+body[data-outpost] .dropdown-menu { border-color: var(--overlay-edge); }
 /* the primary action is ink, not the accent (service spec) */
 body[data-outpost] .btn-primary {
   background: var(--ink-select);
@@ -392,7 +424,7 @@ select.form-control {
 }
 
 select.form-control:not([multiple]):not([size]) {
-  box-shadow: var(--shadow-control);
+  box-shadow: var(--shadow-1, var(--shadow-control));
   padding-right: 1.2rem;
   cursor: pointer;
 }
@@ -423,7 +455,7 @@ select.form-control:not([multiple]):not([size]) {
 
 .settings-dropdown .dropdown-menu {
   padding: 0;
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-2, var(--shadow-float));
   overflow: hidden;
   max-height: calc(100vh - 3rem);
   overflow-y: auto;
@@ -486,16 +518,23 @@ select.form-control:not([multiple]):not([size]) {
 }
 
 .icon {
-  height: 1rem;
-  width: 1rem;
+  height: var(--icon-size, 1rem);
+  width: var(--icon-size, 1rem);
   display: inline-block;
   line-height: 1;
 }
 
 .icon > svg , .icon > img {
-  width: 1rem;
-  height: 1rem;
+  width: var(--icon-size, 1rem);
+  height: var(--icon-size, 1rem);
   vertical-align: top;
+}
+/* the theme's line, on the icons' 24-unit grid; the fallbacks are what
+   each SVG says itself */
+.icon > svg {
+  stroke-width: var(--icon-stroke, 2);
+  stroke-linejoin: var(--icon-join, round);
+  stroke-linecap: var(--icon-cap, round);
 }
 
 .icon-small {
@@ -633,9 +672,9 @@ select.form-control:not([multiple]):not([size]) {
 .btn-default {
   background-color: var(--surface-base);
   color: var(--text-primary);
-  border: 1px solid var(--border-strong);
+  border: var(--edge-width, 1px) solid var(--border-strong);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-control);
+  box-shadow: var(--shadow-1, var(--shadow-control));
 }
 
 .btn-default:active {
@@ -656,7 +695,7 @@ select.form-control:not([multiple]):not([size]) {
 }
 
 .btn-outline {
-  border: 1px solid var(--border-strong);
+  border: var(--edge-width, 1px) solid var(--border-strong);
   border-radius: var(--radius);
 }
 
@@ -669,7 +708,7 @@ select.form-control:not([multiple]):not([size]) {
 /* column dividers: border starts below the toolbar, not at window top */
 #col-feed-list,
 #col-item-list {
-  border-right: 1px solid var(--border-subtle);
+  border-right: var(--border-width, 1px) solid var(--border-subtle);
 }
 
 /* the column j/k act on, once h/l have moved it: a 3px filing-colour rule
@@ -718,7 +757,7 @@ select.form-control:not([multiple]):not([size]) {
 /* Empty reading-pane header: continues the top-bar divider across the pane
    when no article is open, so the rule spans the full width. */
 .reader-blank-toolbar {
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
 }
 
 .toolbar-item {
@@ -822,7 +861,7 @@ select.form-control:not([multiple]):not([size]) {
 /* The scrim dims the page rather than blacking it out: enough to set the
    dialog apart, light enough that you still know where you are. */
 .custom-modal {
-  background-color: var(--scrim);
+  background-color: var(--overlay, var(--scrim));
   overflow-y: auto;
   display: block !important;
 }
@@ -834,6 +873,8 @@ select.form-control:not([multiple]):not([size]) {
 }
 .custom-modal .modal-content {
   border-color: var(--overlay-edge);
+  border-width: var(--border-width, 1px);
+  box-shadow: var(--shadow-2, none);
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - max(1.75rem, 6vh) - 1.75rem);
@@ -887,16 +928,16 @@ select.form-control:not([multiple]):not([size]) {
   display: flex;
   flex-direction: column;
   background-color: var(--surface-raised);
-  border: 1px solid var(--overlay-edge);
+  border: var(--border-width, 1px) solid var(--overlay-edge);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-overlay);
+  box-shadow: var(--shadow-2, var(--shadow-overlay));
   overflow: hidden;
 }
 
 .command-palette-input {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
   background-color: transparent;
   color: var(--text-primary);
   font-size: var(--text-base, 1rem);
@@ -947,7 +988,7 @@ select.form-control:not([multiple]):not([size]) {
   flex-shrink: 0;
   font-size: var(--text-caption);
   padding: 0.05rem 0.35rem;
-  border: 1px solid var(--text-tertiary);
+  border: var(--edge-width, 1px) solid var(--text-tertiary);
   border-radius: var(--radius-control);
   /* drop the base kbd's dark key: pencil on near-black read at 2.6:1 */
   background: transparent;
@@ -969,7 +1010,7 @@ select.form-control:not([multiple]):not([size]) {
   padding: 0.2rem 0;
   font-size: var(--text-small);
   color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
 }
 .filter-row:last-of-type { border-bottom: 0; }
 
@@ -1441,7 +1482,8 @@ a {
 
 /* menus float a step above whatever they open over, in both themes */
 .dropdown-menu {
-  border: 1px solid var(--border-strong);
+  border: var(--border-width, 1px) solid var(--border-strong);
+  box-shadow: var(--shadow-2, none);
 }
 
 /* One key cap everywhere a key is named (the sheet, empty states, hints):
@@ -1452,7 +1494,7 @@ kbd {
   display: inline-block;
   min-width: 1.5em;
   padding: 0 .35em;
-  border: 1px solid var(--text-tertiary);
+  border: var(--edge-width, 1px) solid var(--text-tertiary);
   border-radius: var(--radius-control);
   background: none;
   color: var(--text-secondary);
@@ -1503,7 +1545,7 @@ kbd + kbd { margin-left: .2em; }
   display: none;
   min-width: 0;
   padding: 0 .3rem;
-  border: 1px solid var(--text-tertiary);
+  border: var(--edge-width, 1px) solid var(--text-tertiary);
   border-radius: var(--radius-control);
   background: none;
   color: var(--text-tertiary);
@@ -1621,6 +1663,34 @@ kbd + kbd { margin-left: .2em; }
   font-weight: 700;
   letter-spacing: -.01em;
 }
+/* Outpost's way home (frame.json), ahead of yarr's own mark: a quiet link
+   in the secondary ink, as tall as the toolbar's other controls. A long
+   portal name gives way first (its full name is the link's label), so the
+   views and the menu always keep their room. */
+.portal-link {
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: .2rem;
+  padding-left: calc(var(--space, .5rem) * .5);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.portal-link > .icon { flex-shrink: 0; }
+.portal-link-label {
+  min-width: 0;
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.portal-link:hover { color: var(--text-primary); }
+.portal-link + .icon { margin-left: calc(var(--space, .5rem) * .5) !important; margin-right: calc(var(--space, .5rem) * .5) !important; }
+.dropdown-user {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 16rem;
+}
 
 .btn-default:focus,
 .form-control:focus {
@@ -1698,7 +1768,7 @@ kbd + kbd { margin-left: .2em; }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: height .2s ease, opacity .2s ease;
+  transition: height var(--duration, .2s) var(--ease, ease), opacity var(--duration, .2s) var(--ease, ease);
   flex-shrink: 0;
 }
 
@@ -1717,7 +1787,7 @@ kbd + kbd { margin-left: .2em; }
 
 /* animation */
 .indicator-enter-active, .indicator-leave-active {
-  transition: all .3s;
+  transition: all var(--duration, .3s) var(--ease, ease);
 }
 .indicator-enter-from, .indicator-leave-to {
   width: 0;
@@ -1916,7 +1986,7 @@ kbd + kbd { margin-left: .2em; }
   flex-direction: column;
   background: var(--surface-base);
   color: var(--text-primary);
-  border: 1px solid var(--border-strong);
+  border: var(--border-width, 1px) solid var(--border-strong);
   border-radius: var(--radius);
   position: relative;
   padding: 1.5rem;
@@ -2077,7 +2147,7 @@ kbd + kbd { margin-left: .2em; }
   align-items: center;
   margin-top: 0.75rem;
   padding-top: 0.5rem;
-  border-top: 1px solid rgba(128,128,128,0.1);
+  border-top: var(--border-width, 1px) solid rgba(128,128,128,0.1);
   font-size: var(--text-meta);
   /* Muted but legible — 0.35 opacity was well below AA (detector-flagged). */
   color: var(--text-tertiary);
@@ -2099,7 +2169,7 @@ kbd + kbd { margin-left: .2em; }
   font-weight: 600;
   color: #fff;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--duration-fast, .15s) var(--ease, ease);
 }
 
 .card-action-pill.visible {
@@ -2281,7 +2351,7 @@ kbd + kbd { margin-left: .2em; }
   min-height: var(--control-height, 2rem);
   padding: .25rem .85rem;
   /* star is the keeper verb, so it is drawn in the marker */
-  border: 1px solid var(--accent);
+  border: var(--edge-width, 1px) solid var(--accent);
   border-radius: var(--radius);
   background: var(--surface-base);
   color: var(--accent);
@@ -2294,8 +2364,8 @@ kbd + kbd { margin-left: .2em; }
   .card-star-btn:hover { background-color: var(--surface-hover); }
 }
 .card-star-btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: var(--focus-offset, 2px);
 }
 @media (pointer: coarse) {
   .card-star-btn { min-height: var(--control-height, 44px); }
@@ -2323,7 +2393,7 @@ kbd + kbd { margin-left: .2em; }
     left: -.6rem;
     top: 25%;
     height: 50%;
-    border-left: 1px solid var(--border-subtle);
+    border-left: var(--border-width, 1px) solid var(--border-subtle);
   }
 }
 
@@ -2333,7 +2403,7 @@ kbd + kbd { margin-left: .2em; }
   flex-shrink: 0;
   justify-content: space-between;
   padding: .25rem .5rem calc(.25rem + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--border-subtle);
+  border-top: var(--border-width, 1px) solid var(--border-subtle);
   background: var(--surface-base);
 }
 .reader-nav-btn {
@@ -2373,8 +2443,8 @@ kbd + kbd { margin-left: .2em; }
   .reader-nav .slip-compact { display: none; }
 }
 .reader-nav-btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 @media (hover: hover) {
   .reader-nav-btn:hover:not(:disabled) { background-color: var(--surface-hover); }
@@ -2460,7 +2530,7 @@ kbd + kbd { margin-left: .2em; }
 }
 
 .undo-enter-active, .undo-leave-active {
-  transition: opacity .2s ease;
+  transition: opacity var(--duration, .2s) var(--ease, ease);
 }
 .undo-enter-from, .undo-leave-to {
   opacity: 0;
@@ -2480,9 +2550,19 @@ a:focus-visible,
 .form-control:focus-visible,
 [role="button"]:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: var(--focus-offset, 2px);
   border-radius: var(--radius-control);
+}
+
+/* A toolbar is barely taller than its controls under the Outpost theme's
+   sizes, so a ring offset outward would be cut off by the window's edge
+   and the column below: there it keeps to the room the bar has, flush
+   with the control when that is all. Outside the theme the sizes are unset
+   and the offset is the usual one. */
+.toolbar .toolbar-item:focus-visible,
+.toolbar .toolbar-search:focus-visible {
+  outline-offset: min(var(--focus-offset, 2px), calc((var(--toolbar-height, 6rem) - var(--control-height, 0px)) / 2 - var(--focus-width, 2px)));
 }
 
 /* the triage card takes focus on entry only as the keyboard's home (Enter
@@ -2492,19 +2572,19 @@ a:focus-visible,
 /* inset rings inside clipped/scrolling containers so they aren't cropped */
 .content:focus-visible,
 .content pre:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 
 .settings-dropdown .dropdown-item:focus-visible,
 .dropdown-item:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 
 .selectgroup input:focus-visible + .selectgroup-label {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 
 /* Respect reduced-motion: collapse all motion to effectively instant.
@@ -2571,8 +2651,8 @@ body[data-motion="reduce"] *::after {
 }
 
 .accent-swatch:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: var(--focus-offset, 2px);
 }
 
 /* Swatch preview colors mirror the [data-accent] --accent values above so the
@@ -2663,7 +2743,7 @@ body[data-motion="reduce"] *::after {
   pointer-events: none;
 }
 
-.toast-enter-active, .toast-leave-active { transition: opacity .2s ease, transform .2s ease; }
+.toast-enter-active, .toast-leave-active { transition: opacity var(--duration, .2s) var(--ease, ease), transform var(--duration, .2s) var(--ease, ease); }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translate(-50%, 0.5rem); }
 
 /* Undo variant of the toast: same dark pill, but interactive (the Undo button
@@ -2728,7 +2808,7 @@ body[data-motion="reduce"] *::after {
   bottom: calc(1.5rem + env(safe-area-inset-bottom));
   z-index: 1099;
   box-shadow: inset 0 0 0 1px var(--toast-edge), var(--shadow-float);
-  transition: bottom .2s ease;
+  transition: bottom var(--duration, .2s) var(--ease, ease);
 }
 .sync-chip-float.lifted {
   bottom: calc(4.5rem + env(safe-area-inset-bottom));
@@ -2779,7 +2859,7 @@ body[data-motion="reduce"] *::after {
   color: inherit;
   cursor: pointer;
   opacity: 0;
-  transition: opacity .12s ease;
+  transition: opacity var(--duration-fast, .12s) var(--ease, ease);
 }
 /* The folder disclosure: a button laid over the icon slot its row's label
    keeps, centred on it. 24px to point at, a thumb's 44px on touch; it can
@@ -2803,8 +2883,8 @@ body[data-motion="reduce"] *::after {
   cursor: pointer;
 }
 .folder-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 @media (pointer: coarse) {
   .folder-toggle {
@@ -2838,8 +2918,8 @@ body[data-motion="reduce"] *::after {
 }
 .feed-row-menu:focus-visible {
   opacity: 1;
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
   border-radius: var(--radius);
 }
 @media (hover: none) {
@@ -2908,7 +2988,7 @@ body[data-motion="reduce"] *::after {
   color: var(--text-primary);
   padding-bottom: .35rem;
   margin-bottom: .9rem;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
 }
 .settings-panel .settings-section { margin-bottom: 1rem; }
 .settings-panel .settings-saved { min-height: 1.2em; color: var(--text-secondary); }
@@ -2917,7 +2997,7 @@ body[data-motion="reduce"] *::after {
 /* Feed health: a plain maintenance list, one feed per row, the reason under
    its name and the fixes at the right; they wrap under it on a phone. */
 .health-group + .health-group { margin-top: 1.25rem; }
-.health-report { transition: opacity .15s ease-out; }
+.health-report { transition: opacity var(--duration-fast, .15s) var(--ease, ease-out); }
 .health-report[aria-busy="true"] { opacity: .55; }
 .health-group-head {
   display: flex;
@@ -2942,7 +3022,7 @@ body[data-motion="reduce"] *::after {
   align-items: center;
   gap: .5rem .75rem;
   padding: .55rem 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
 }
 .health-row:last-child { border-bottom: 0; }
 .health-text { flex: 1 1 12rem; min-width: 0; }
@@ -2962,7 +3042,7 @@ body[data-motion="reduce"] *::after {
   cursor: pointer;
 }
 .health-feed:hover { text-decoration: underline; text-underline-offset: .15em; }
-.health-feed:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.health-feed:focus-visible { outline: var(--focus-width, 2px) solid var(--focus-ring); outline-offset: var(--focus-offset, 2px); }
 /* a landing point for the palette's Feed health, not a control: no ring */
 #set-feed-health:focus { outline: none; }
 .health-reason {
@@ -3032,11 +3112,13 @@ body[data-motion="reduce"] *::after {
 .dropdown-item,
 .btn,
 .accent-swatch {
-  transition: background-color .12s ease, color .12s ease, border-color .12s ease;
+  transition-property: background-color, color, border-color;
+  transition-duration: var(--duration-fast, .12s);
+  transition-timing-function: var(--ease, ease);
 }
 
 .content-wrapper {
-  animation: article-in .18s ease both;
+  animation: article-in var(--duration, .18s) var(--ease, ease) both;
 }
 @keyframes article-in {
   from { opacity: 0; transform: translateY(4px); }
@@ -3088,7 +3170,7 @@ body[data-motion="reduce"] *::after {
    marker); dividers between segments. */
 .segmented {
   display: flex;
-  border: 1px solid var(--border-strong);
+  border: var(--edge-width, 1px) solid var(--border-strong);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -3100,7 +3182,7 @@ body[data-motion="reduce"] *::after {
   justify-content: center;
   padding: .4rem .5rem;
   text-align: center;
-  border-left: 1px solid var(--border-subtle);
+  border-left: var(--border-width, 1px) solid var(--border-subtle);
 }
 .segmented > *:first-child { border-left: 0; }
 /* full 44px targets where a finger presses them; a desk needs less weight */
@@ -3115,7 +3197,7 @@ body[data-motion="reduce"] *::after {
 .segmented > button.active { background: var(--ink-select); color: var(--on-ink-select); }
 .segmented > button:disabled { opacity: .4; cursor: not-allowed; }
 .segmented > button:disabled:hover { background: transparent; }
-.segmented > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.segmented > button:focus-visible { outline: var(--focus-width, 2px) solid var(--focus-ring); outline-offset: calc(var(--focus-width, 2px) * -1); }
 .segmented-value { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
 /* Below desk width the reader replaces the list, so it needs a way back;
@@ -3159,7 +3241,7 @@ body[data-motion="reduce"] *::after {
   border-radius: var(--radius);
   background: var(--surface-raised);
   color: var(--text-primary);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-2, var(--shadow-float));
   transform: translateY(-200%);
 }
 .skip-link:focus { transform: none; }
@@ -3181,6 +3263,16 @@ body[data-motion="reduce"] *::after {
   }
 }
 .view-label { display: none; font-size: var(--text-meta); font-weight: 600; }
+/* The labels' width is the font's: in a sans wider than the one the
+   breakpoints were judged in (the Outpost theme's system-ui on Linux) the
+   row ran past its column and the menu slid under the article list, where
+   it couldn't be clicked. The labels give way instead, the menu never. Desk
+   layout only, so a phone's controls keep their 44px minimum. */
+.view-toolbar > .settings-dropdown { flex-shrink: 0; }
+@media (min-width: 992px) {
+  .view-toolbar > .toolbar-item { min-width: 0; }
+  .view-toolbar .view-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 @container (min-width: 280px) {
   .view-toolbar .view-label { display: inline; }
   .view-toolbar .view-icon { display: none; }
@@ -3190,6 +3282,18 @@ body[data-motion="reduce"] *::after {
   @container (min-width: 380px) {
     .view-toolbar .wordmark { display: inline-flex !important; }
   }
+}
+/* Behind Outpost the way home to the portal leads the row, so the views
+   keep their icons until there is room for their names too, and yarr's name
+   stands beside the way home wherever it fits, phones included (the
+   service spec's phone bar: the way home and the app's name at the start). */
+.view-toolbar.has-portal .wordmark { display: none !important; }
+@container (min-width: 340px) {
+  .view-toolbar.has-portal .wordmark { display: inline-flex !important; }
+}
+@container (max-width: 459.98px) {
+  .view-toolbar.has-portal .view-label { display: none; }
+  .view-toolbar.has-portal .view-icon { display: inline-block; }
 }
 
 /* the byline feed name is a link-sized word; on touch give it a finger's
@@ -3205,7 +3309,7 @@ body[data-motion="reduce"] *::after {
   min-height: var(--control-height, 2rem);
   margin: 0 .5rem 0 0;
   padding: .25rem .85rem;
-  border: 1px solid var(--border-strong);
+  border: var(--edge-width, 1px) solid var(--border-strong);
   background: var(--surface-base);
   color: var(--text-primary);
 }

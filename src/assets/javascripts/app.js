@@ -623,6 +623,32 @@ function plainFetchError(err) {
   return m ? m[1] : e
 }
 
+// Outpost's frame (service spec, "Linking back to the portal"): the portal to
+// link home to, who is signed in, and where sign-out posts. The gateway
+// serves it on yarr's own host; anything unusable reads as no frame, so the
+// page shows no way home rather than guess one.
+function readFrame(f) {
+  if (!f || typeof f !== 'object' || !f.portal || typeof f.portal !== 'object') return null
+  var home
+  try { home = new URL(f.portal.url) } catch (e) { return null }
+  if (home.protocol !== 'https:' && home.protocol !== 'http:') return null
+  var frame = {
+    portalURL: home.href,
+    portalName: String(f.portal.name || '').trim() || 'Apps',
+    user: '',
+    signOut: '',
+  }
+  if (f.user && f.user.username) frame.user = String(f.user.name || '').trim() || String(f.user.username)
+  // sign-out is a same-origin form post; any other target is ignored
+  if (f.sign_out && f.sign_out.url) {
+    try {
+      var out = new URL(f.sign_out.url, location.href)
+      if (out.origin === location.origin) frame.signOut = out.pathname + out.search
+    } catch (e) {}
+  }
+  return frame
+}
+
 function rootComponent() { return {
   created: function() {
     // Consume the PWA shortcut param: clean it from the URL so a reload doesn't
@@ -645,6 +671,14 @@ function rootComponent() { return {
     })
     this.loadFilters()
     this.updateMetaTheme(resolveTheme(this.theme.name))
+    // Only the gateway serves the frame; without it there is no portal.
+    if (this.gateway) {
+      var self = this
+      fetch('/.outpost/frame.json', {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'application/json'}})
+        .then(function(res) { return res.ok ? res.json() : null })
+        .then(function(f) { self.frame = readFrame(f) })
+        .catch(function() { self.frame = null })
+    }
     // Cmd/Ctrl+K opens the command palette from anywhere (key.js ignores
     // modifier chords, so this needs its own listener).
     document.addEventListener('keydown', function(e) {
@@ -761,6 +795,8 @@ function rootComponent() { return {
       'refreshRate': s.refresh_rate,
       'authenticated': app.authenticated,
       'gateway': !!app.gateway,
+      // Outpost's frame.json, read (readFrame): null outside Outpost
+      'frame': null,
       // whether Outpost's theme reached this page (stylesheets load before
       // this script runs, so it is settled by now)
       'outpostServed': outpostServed(),
@@ -810,6 +846,13 @@ function rootComponent() { return {
     },
     // Outpost is offered only behind its gateway, which serves the theme; a
     // saved 'outpost' stays listed elsewhere so the choice isn't hidden.
+    // Where "Sign out of Outpost" posts: the frame's sign_out, none when the
+    // frame says nobody is signed in, and the gateway's usual path when the
+    // frame couldn't be read.
+    outpostSignOut: function() {
+      if (this.frame) return this.frame.signOut
+      return this.gateway ? '/.outpost/logout' : ''
+    },
     themeChoices: function() {
       var choices = ['auto', 'light', 'dark']
       if (this.gateway || this.theme.name === 'outpost') choices.push('outpost')

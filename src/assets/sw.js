@@ -1,4 +1,4 @@
-var CACHE_NAME = 'yarr-v20';
+var CACHE_NAME = 'yarr-v22';
 // the app page itself, cached on each successful load so an installed app
 // opens with no connection (saved and starred articles are in IndexedDB)
 var SHELL_KEY = './';
