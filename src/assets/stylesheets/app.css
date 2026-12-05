@@ -350,8 +350,9 @@ body[data-outpost] {
   --space: var(--op-space, .5rem);
   --control-height: var(--op-control-height);
   /* the toolbar holds a control with half a unit to spare, as yarr's touch
-     toolbar does (3rem around 44px) */
-  --toolbar-height: calc(var(--op-control-height) + var(--op-space) * .5);
+     toolbar does (3rem around 44px); it reads --control-height so it grows
+     with the coarse-pointer 44px below rather than clipping it */
+  --toolbar-height: calc(var(--control-height, var(--op-control-height)) + var(--op-space) * .5);
   --view-item-pad: calc(var(--op-space) * .625);
 }
 /* a touch target stays 44px at any density, as the portal's do */

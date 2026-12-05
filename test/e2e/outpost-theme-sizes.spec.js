@@ -76,3 +76,24 @@ test('outpost theme sizes: yarr\'s own theme keeps yarr\'s sizes', async ({ page
   await expect(page.locator('#app')).toBeVisible()
   expect(await sizes(page)).toEqual({ root: '15px', body: '15px', leading: '22.5px', toolbar: '30px' })
 })
+
+// On a wide touch screen (a tablet in landscape, past the phone layout's
+// fixed 3rem toolbar) a compact theme's controls are raised to 44px, so the
+// toolbar has to grow with them rather than clip them at the theme's 32px.
+test.describe('wide touch screen', () => {
+  test.use({ hasTouch: true, viewport: { width: 1280, height: 800 } })
+  test('outpost theme sizes: compact toolbar holds its 44px touch controls', async ({ page }) => {
+    await behindOutpost(page, COLOURS + COMPACT)
+    await page.goto('/')
+    await expect(page.locator('body')).toHaveAttribute('data-outpost', '')
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+    const fit = await page.evaluate(() => {
+      const item = [...document.querySelectorAll('.toolbar .toolbar-item')]
+        .find(el => el.getBoundingClientRect().height > 0)
+      const bar = item.closest('.toolbar')
+      return { bar: bar.getBoundingClientRect().height, item: item.getBoundingClientRect().height }
+    })
+    expect(fit.item).toBe(44)
+    expect(fit.bar).toBeGreaterThanOrEqual(fit.item)
+  })
+})
