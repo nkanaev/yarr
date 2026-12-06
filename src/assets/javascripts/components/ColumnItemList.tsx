@@ -180,10 +180,10 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     if (isTwoColumn) {
       // Expanded item shows its body below the row, so pin the row to the top.
       const padding = parseFloat(getComputedStyle(scroll).paddingTop) || 0;
-      const targetY = target.getBoundingClientRect().y;
-      const scrollY = scroll.getBoundingClientRect().y;
-      const offset = targetY - scrollY + scroll.scrollTop;
-      scroll.scrollTo({ top: Math.round(offset - padding), behavior: "auto" });
+      const scrollRect = scroll.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const offset = targetRect.top - scrollRect.top - scroll.clientTop + scroll.scrollTop;
+      scroll.scrollTo({ top: offset - padding, behavior: "instant" });
     } else {
       scrollto(target, scroll);
     }
