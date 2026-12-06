@@ -1,9 +1,9 @@
 import { useI18n } from "../i18n";
-import type { Lang } from "../i18n";
+import type { Lang, TranslationKey } from "../i18n";
 import Dropdown from "./Dropdown";
-import Icon from "./Icon";
+import Icon, { IconName } from "./Icon";
 import Tooltip from "./Tooltip";
-import type { AppSettings, Theme } from "../models/settings";
+import type { AppSettings, Layout, Theme } from "../models/settings";
 
 const THEMES: Theme[] = ["light", "sepia", "night", "system"];
 
@@ -16,6 +16,11 @@ const LANGUAGES: { code: Lang; name: string }[] = [
   { code: "pt", name: "Português" },
   { code: "ru", name: "Русский" },
   { code: "zh", name: "简体中文" },
+];
+
+const LAYOUTS: { code: Layout; name: TranslationKey; icon: IconName }[] = [
+  { code: "3column", name: "layout_3column", icon: "col3" },
+  { code: "2column", name: "layout_2column", icon: "col2" },
 ];
 
 interface DropdownAppProps {
@@ -34,7 +39,11 @@ export default function DropdownApp({
   const { t } = useI18n();
 
   return (
-    <Dropdown toggleClass="" drop="start" title={t("settings_main")} button={<Icon name="anchor" />}>
+    <Dropdown
+      toggleClass=""
+      drop="start"
+      title={t("settings_main")}
+      button={<Icon name="anchor" />}>
       <div className="c-dropdown-header" role="heading" aria-level={2}>
         {t("theme")}
       </div>
@@ -54,7 +63,26 @@ export default function DropdownApp({
           </Tooltip>
         ))}
       </div>
-
+      <div className="c-dropdown-divider" />
+      <div className="c-dropdown-header" role="heading" aria-level={2}>
+        {t("layout")}
+      </div>
+      <div className="d-flex">
+        {LAYOUTS.map(layout => (
+          <Tooltip key={layout.name} label={t(layout.name)} className="col-3 px-0 flex-fill theme-swatch">
+            <button
+              type="button"
+              className={`c-dropdown-item flex-fill`}
+              aria-label={layout.name}
+              aria-pressed={settings.values.layout.value === layout.code}
+              onClick={e => {
+                e.stopPropagation();
+                settings.update({ layout: layout.code });
+              }}
+            ><Icon className="me-1" name={layout.icon} /></button>
+          </Tooltip>
+        ))}
+      </div>
       <div className="c-dropdown-divider" />
       <button
         type="button"
@@ -91,7 +119,10 @@ export default function DropdownApp({
       {requiresAuth && (
         <>
           <div className="c-dropdown-divider" />
-          <button type="button" className="c-dropdown-item w-100 text-start d-flex gap-1" onClick={onLogout}>
+          <button
+            type="button"
+            className="c-dropdown-item w-100 text-start d-flex gap-1"
+            onClick={onLogout}>
             <Icon className="me-1" name="log-out" />
             {t("log_out")}
           </button>

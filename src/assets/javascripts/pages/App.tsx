@@ -1,9 +1,7 @@
 import { useEffect, useRef, useCallback } from "preact/hooks";
-import { useSignal, useComputed, useModel } from "@preact/signals";
+import { useSignal, useModel } from "@preact/signals";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n";
-import api from "../api";
-import { to } from "../utils";
 import Modal from "../components/Modal";
 import Shortcuts from "../components/Shortcuts";
 import Icon from "../components/Icon";
@@ -18,7 +16,6 @@ import { SettingsModel } from "../models/settings";
 import type { Theme } from "../models/settings";
 import { RegistryModel } from "../models/registry";
 import { ItemListModel } from "../models/itemlist";
-import type { Item, ItemStatus } from "../api-types";
 
 const THEME_COLORS: Record<string, string> = {
   night: "#0e0e0e",
@@ -31,10 +28,6 @@ const TITLE = document.title;
 export default function App() {
   const { setLang } = useI18n();
   const appSettings = window.app?.settings || {};
-
-  // Items
-  const itemSelected = useSignal<number | null>(null);
-  const itemSelectedDetails = useSignal<Item | null>(null);
 
   // Status & modal
   const showModal = useSignal<"" | "shortcuts">("");
@@ -49,6 +42,7 @@ export default function App() {
   const settings = useModel(() => new SettingsModel(appSettings, showErrorToast));
   const registry = useModel(() => new RegistryModel(showErrorToast));
   const itemList = useModel(() => new ItemListModel(settings, registry, showErrorToast));
+  const itemModel = itemList.item;
 
   // Theme meta tag
   const updateMetaTheme = useCallback((themeName: Theme) => {
@@ -74,9 +68,6 @@ export default function App() {
     setLang(settings.values.language.value);
   }, [settings.values.language.value, setLang]);
 
-  // Computed signals
-  const selectedFeedId = useComputed(() => itemSelectedDetails.value?.feed_id ?? null);
-
   // Keep document title in sync with unread count
   useEffect(() => {
     const unread = registry.stats.value.total.unread;
@@ -89,107 +80,29 @@ export default function App() {
     registry.refresh();
   }, [registry]);
 
-  // Reset selection when the item query changes
-  useEffect(() => {
-    itemSelected.value = null;
-  }, [
-    settings.values.feed.value,
-    settings.values.filter.value,
-    settings.values.sort_newest_first.value,
-  ]);
-
-  // Item details & auto-read
-  useEffect(() => {
-    if (itemSelected.value === null) {
-      itemSelectedDetails.value = null;
-      return;
-    }
-
-    to(api.items.get(itemSelected.value)).then(([itemErr, item]) => {
-      if (itemErr) {
-        showToast({ title: "fail_load", description: itemErr }, { level: "fail" });
-        return;
-      }
-      itemSelectedDetails.value = item;
-
-      if (item.status === "unread") {
-        to(api.items.update(item.id, { status: "read" })).then(([updateErr]) => {
-          if (updateErr) {
-            showToast({ title: "fail_update_article", description: updateErr }, { level: "fail" });
-            return;
-          }
-          registry.adjustStats(item.feed_id, "unread", "read");
-          itemList.setStatus(item.id, "read");
-          item.status = "read";
-        });
-      }
-    });
-  }, [itemSelected.value]);
-
-  // Status toggle
-  const toggleItemStatus = async (item: Item, targetstatus: ItemStatus) => {
-    const oldstatus = item.status;
-    const newstatus = item.status !== targetstatus ? targetstatus : "read";
-
-    const [err] = await to(api.items.update(item.id, { status: newstatus }));
-    if (err) {
-      showToast({ title: "fail_update_article", description: err }, { level: "fail" });
-      return;
-    }
-
-    registry.adjustStats(item.feed_id, oldstatus, newstatus);
-
-    itemList.setStatus(item.id, newstatus);
-    item.status = newstatus;
-    if (itemSelectedDetails.value?.id === item.id) {
-      itemSelectedDetails.value = { ...itemSelectedDetails.value, status: newstatus };
-    }
-  };
-
-  const markItemsRead = async () => {
-    const ok = await itemList.markAllRead();
-    if (ok) itemSelected.value = null;
-  };
-
-  // Keyboard navigation
-  const navigateToItem = useCallback(
-    (dir: number) => {
-      const list = itemList.items.value;
-      if (itemSelected.value === null) {
-        if (list.length) itemSelected.value = list[0].id;
-        return;
-      }
-      const curIdx = list.findIndex(x => x.id === itemSelected.value);
-      if (curIdx === -1) {
-        if (list.length) itemSelected.value = list[0].id;
-        return;
-      }
-      const newIdx = curIdx + dir;
-      if (newIdx < 0 || newIdx >= list.length) return;
-      itemSelected.value = list[newIdx].id;
-    },
-    [itemList],
-  );
-
   // Keybindings
   const keyActionsRef = useRef<KeyActions>({} as KeyActions);
   keyActionsRef.current = {
     enabled: () => showModal.value === "",
     openItemLink: () => {
-      if (itemSelectedDetails.value?.link)
-        window.open(itemSelectedDetails.value.link, "_blank", "noopener,noreferrer");
+      const link = itemModel.details.value?.link;
+      if (link) window.open(link, "_blank", "noopener,noreferrer");
     },
     toggleReadability: () => itemViewRef.current?.toggleReadability(),
-    toggleItemRead: () =>
-      itemSelectedDetails.value && toggleItemStatus(itemSelectedDetails.value, "unread"),
-    markAllRead: () => settings.values.filter.value === "unread" && markItemsRead(),
-    toggleItemStarred: () =>
-      itemSelectedDetails.value && toggleItemStatus(itemSelectedDetails.value, "starred"),
-    nextItem: () => navigateToItem(+1),
-    prevItem: () => navigateToItem(-1),
+    toggleItemRead: () => {
+      const item = itemModel.details.value;
+      if (item) itemModel.toggle(item, "unread");
+    },
+    markAllRead: () => settings.values.filter.value === "unread" && itemList.markAllRead(),
+    toggleItemStarred: () => {
+      const item = itemModel.details.value;
+      if (item) itemModel.toggle(item, "starred");
+    },
+    nextItem: () => itemList.navigate(+1),
+    prevItem: () => itemList.navigate(-1),
     nextFeed: () => feedListRef.current?.navigate(+1),
     prevFeed: () => feedListRef.current?.navigate(-1),
-    closeItem: () => (itemSelected.value = null),
+    closeItem: () => (itemList.selectedId.value = null),
     showShortcuts: () => (showModal.value = "shortcuts"),
     showAll: () => settings.update({ filter: "" }),
     showUnread: () => settings.update({ filter: "unread" }),
@@ -198,41 +111,28 @@ export default function App() {
 
   useEffect(() => setupKeybindings(keyActionsRef), []);
 
-  const items = itemList.items.value;
-  const canPrev = Boolean(items.length && itemSelected.value !== items[0].id);
-  const canNext = Boolean(items.length && itemSelected.value !== items[items.length - 1].id);
+  const isTwoColumn = settings.values.layout.value === "2column";
 
   return (
     <div
       className={`d-flex ${settings.values.feed.value !== null ? "feed-selected" : ""} ${
-        itemSelected.value !== null ? "item-selected" : ""
+        !isTwoColumn && itemList.selectedId.value !== null ? "item-selected" : ""
       }`}>
       <ColumnFeedList
         settings={settings}
         registry={registry}
-        selectedFeedId={selectedFeedId}
+        selectedFeedId={itemModel.selectedFeedId}
         requiresAuth={Boolean(window.app?.requiresAuth)}
         handleRef={feedListRef}
         onShowShortcuts={() => (showModal.value = "shortcuts")}
       />
-      <ColumnItemList
+      <ColumnItemList settings={settings} registry={registry} itemList={itemList} />
+      <ColumnItemView
         settings={settings}
         registry={registry}
         itemList={itemList}
-        itemSelected={itemSelected}
-        onMarkAllRead={markItemsRead}
-      />
-      <ColumnItemView
-        item={itemSelectedDetails.value}
-        registry={registry}
-        settings={settings}
         handleRef={itemViewRef}
-        onToggleStarred={item => toggleItemStatus(item, "starred")}
-        onToggleRead={item => toggleItemStatus(item, "unread")}
-        onNavigate={navigateToItem}
-        canPrev={canPrev}
-        canNext={canNext}
-        onClose={() => (itemSelected.value = null)}
+        show={isTwoColumn ? "none" : "full"}
       />
       <Modal open={showModal.value !== ""} onHide={() => (showModal.value = "")}>
         <button

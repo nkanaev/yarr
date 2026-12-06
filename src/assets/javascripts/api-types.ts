@@ -45,6 +45,7 @@ export interface Settings {
   theme_size: number;
   refresh_rate: number;
   language: string;
+  layout: string;
 }
 
 export interface FeedStat {
@@ -140,4 +141,5 @@ export interface SettingsUpdateData {
   theme_size?: number;
   refresh_rate?: number;
   language?: string;
+  layout?: string;
 }

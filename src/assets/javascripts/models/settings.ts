@@ -8,6 +8,7 @@ import api from "../api";
 export type Filter = "" | "starred" | "unread";
 export type Theme = "system" | "light" | "sepia" | "night";
 export type ThemeFont = "" | "serif" | "monospace";
+export type Layout = "3column" | "2column";
 
 export const SettingsModel = createModel(
   (initial: Partial<Settings> = {}, onError?: (err: Error, key: TranslationKey) => void) => {
@@ -22,6 +23,7 @@ export const SettingsModel = createModel(
       theme_size: signal<number>(initial.theme_size || 1),
       refresh_rate: signal<number>(initial.refresh_rate || 0),
       language: signal<Lang>((initial.language as Lang) || "en"),
+      layout: signal<Layout>((initial.layout as Layout) || '3column'),
     } satisfies Record<keyof SettingsUpdateData, Signal<unknown>>;
 
     const save = (data: SettingsUpdateData) => {

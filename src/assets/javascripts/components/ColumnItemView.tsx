@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { useSignal } from "@preact/signals";
-import type { Item } from "../api-types";
 import api from "../api";
 import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
-import { dateTimeString, to } from "../utils";
+import type { AppItemList } from "../models/itemlist";
+import { classNames, dateTimeString, to } from "../utils";
 import Dropdown from "./Dropdown";
 import Icon from "./Icon";
 import { showToast } from "./Toast";
@@ -16,35 +16,27 @@ export interface ColumnItemViewHandle {
 }
 
 interface ColumnItemProps {
-  item: Item | null;
+  itemList: AppItemList;
   registry: AppRegistry;
   settings: AppSettings;
   handleRef: { current: ColumnItemViewHandle | null };
-  onToggleStarred: (item: Item) => void;
-  onToggleRead: (item: Item) => void;
-  onNavigate: (dir: number) => void;
-  canPrev: boolean;
-  canNext: boolean;
-  onClose: () => void;
+  show: "full" | "inline" | "none";
 }
 
 export default function ColumnItemView({
-  item,
+  itemList,
   registry,
   settings,
   handleRef,
-  onToggleStarred,
-  onToggleRead,
-  onNavigate,
-  canPrev,
-  canNext,
-  onClose,
+  show,
 }: ColumnItemProps) {
   const { t } = useI18n();
   const isFullscreen = useSignal(false);
   const readabilityContent = useSignal("");
   const loadingReadability = useSignal(false);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  const item = itemList.item.details.value;
 
   // latest article id, used to drop stale readability responses
   const itemIdRef = useRef<number | null>(null);
@@ -88,9 +80,15 @@ export default function ColumnItemView({
     };
   }, [handleRef, toggleReadability]);
 
+  if (show === "none") return null;
+
   if (!item)
     return (
-      <div id="col-item" className="vh-100 d-flex flex-column w-100" style={{ minWidth: 0 }} />
+      <div
+        id="col-item"
+        className={classNames("d-flex flex-column w-100", { "vh-100": show !== "inline" })}
+        style={{ minWidth: 0 }}
+      />
     );
 
   const feedId = item.feed_id;
@@ -105,21 +103,21 @@ export default function ColumnItemView({
   const contentVideos = (item.media_links || []).filter(l => l.type === "video");
   const htmlContent = readabilityContent.value || item.content || "";
 
-  const fontClass =
-    themeFont === "" ? "font-sans-serif" : themeFont === "serif" ? "font-serif" : "font-monospace";
-
   return (
     <div
       id="col-item"
-      className={`vh-100 d-flex flex-column w-100 ${isFullscreen.value ? "is-fullscreen" : ""}`}
+      className={classNames("d-flex flex-column w-100", {
+        "vh-100": show !== "inline",
+        "is-fullscreen": isFullscreen.value,
+      })}
       style={{ minWidth: 0 }}>
-      <div className="px-2 py-1 d-flex gap-1 align-items-center">
+      <div className="c-item-toolbar px-2 py-1 d-flex gap-1 align-items-center border-bottom">
         <Tooltip label={t("mark_starred")}>
           <button
             type="button"
             className="c-button-pill"
             aria-label={t("mark_starred")}
-            onClick={() => onToggleStarred(item)}>
+            onClick={() => itemList.item.toggle(item, "starred")}>
             <Icon name={item.status === "starred" ? "star-full" : "star"} />
           </button>
         </Tooltip>
@@ -128,7 +126,7 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("mark_unread")}
-            onClick={() => onToggleRead(item)}>
+            onClick={() => itemList.item.toggle(item, "unread")}>
             <Icon name={item.status === "unread" ? "circle-full" : "circle"} />
           </button>
         </Tooltip>
@@ -199,7 +197,7 @@ export default function ColumnItemView({
             aria-label={t("read_here")}
             aria-pressed={!!readabilityContent.value}
             onClick={toggleReadability}>
-            <Icon className={loadingReadability.value ? "is-loading" : ""} name="book-open" />
+            <Icon className={classNames({ "is-loading": loadingReadability.value })} name="book-open" />
           </button>
         </Tooltip>
 
@@ -222,8 +220,8 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("previous_article")}
-            onClick={() => onNavigate(-1)}
-            disabled={!canPrev}>
+            onClick={() => itemList.navigate(-1)}
+            disabled={!itemList.canPrev.value}>
             <Icon name="chevron-left" />
           </button>
         </Tooltip>
@@ -232,8 +230,8 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("next_article")}
-            onClick={() => onNavigate(1)}
-            disabled={!canNext}>
+            onClick={() => itemList.navigate(1)}
+            disabled={!itemList.canNext.value}>
             <Icon name="chevron-right" />
           </button>
         </Tooltip>
@@ -251,7 +249,7 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("close_article")}
-            onClick={onClose}>
+            onClick={() => (itemList.selectedId.value = null)}>
             <Icon name="x" />
           </button>
         </Tooltip>
@@ -259,7 +257,11 @@ export default function ColumnItemView({
 
       <div
         ref={contentRef}
-        className={`content px-4 pt-3 pb-5 border-top overflow-auto ${fontClass}`}
+        className={classNames("content px-4 pt-3 pb-5 overflow-auto", {
+          "font-sans-serif": themeFont === "",
+          "font-serif": themeFont === "serif",
+          "font-monospace": themeFont === "monospace",
+        })}
         style={{ fontSize: `${themeSize}rem` }}>
         <div className="content-wrapper">
           <h1>
@@ -276,7 +278,7 @@ export default function ColumnItemView({
             <time>{dateTimeString(new Date(item.date), language)}</time>
           </div>
           <hr />
-          {!readabilityContent && (
+          {!readabilityContent.value && (
             <div>
               {contentImages.length > 0 && (
                 <div>

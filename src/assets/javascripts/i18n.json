@@ -1,4 +1,34 @@
 {
+  "layout": {
+    "en": "Layout",
+    "de": "Layout",
+    "fr": "Disposition",
+    "es": "Diseño",
+    "ja": "レイアウト",
+    "pt": "Layout",
+    "zh": "布局",
+    "ru": "Макет"
+  },
+  "layout_3column": {
+    "en": "3 columns",
+    "de": "3 Spalten",
+    "fr": "3 colonnes",
+    "es": "3 columnas",
+    "ja": "3列表示",
+    "pt": "3 colunas",
+    "zh": "三栏布局",
+    "ru": "3 колонки"
+  },
+  "layout_2column": {
+    "en": "2 columns",
+    "de": "2 Spalten",
+    "fr": "2 colonnes",
+    "es": "2 columnas",
+    "ja": "2列表示",
+    "pt": "2 colunas",
+    "zh": "双栏布局",
+    "ru": "2 колонки"
+  },
   "unread": {
     "en": "Unread",
     "de": "Ungelesene",

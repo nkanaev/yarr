@@ -1,36 +1,128 @@
-import type { Signal } from "@preact/signals";
 import { useComputed } from "@preact/signals";
-import { useEffect, useRef } from "preact/hooks";
+import type { Signal } from "@preact/signals";
+import type { RefObject } from "preact";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import api from "../api";
 import { scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
 import type { AppItemList } from "../models/itemlist";
-import type { Feed, Folder } from "../api-types";
+import type { Feed, Folder, Item } from "../api-types";
 import Drag from "./Drag";
 import Icon from "./Icon";
 import Tooltip from "./Tooltip";
 import RelativeTime from "./RelativeTime";
 import DropdownFeed from "./DropdownFeed";
 import DropdownFolder from "./DropdownFolder";
+import ColumnItemView from "./ColumnItemView";
+import type { ColumnItemViewHandle } from "./ColumnItemView";
 import { showToast } from "./Toast";
 
 interface ColumnItemListProps {
   settings: AppSettings;
   registry: AppRegistry;
   itemList: AppItemList;
-  itemSelected: Signal<number | null>;
-  onMarkAllRead: () => void;
 }
 
-export default function ColumnItemList({
-  settings,
-  registry,
+interface RowProps {
+  item: Item;
+  selected: Signal<number | null>;
+  feedTitle?: string;
+  language: string;
+  rowRef: RefObject<HTMLDivElement | null>;
+}
+
+interface RowExpandableProps extends RowProps {
+  itemList: AppItemList;
+  registry: AppRegistry;
+  settings: AppSettings;
+  handleRef: { current: ColumnItemViewHandle | null };
+}
+
+function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
+  const { t } = useI18n();
+
+  return (
+    <div
+      ref={selected.value === item.id ? rowRef : undefined}
+      className="c-listitem d-flex flex-column user-select-none"
+      role="radio"
+      aria-checked={selected.value === item.id}
+      onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
+      <div
+        style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
+        className="d-flex align-items-center">
+        <Icon
+          small
+          name={item.status === "starred" ? "star-full" : "circle-full"}
+          className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
+        />
+        <small className="flex-fill text-truncate me-1">{feedTitle}</small>
+        <small className="flex-shrink-0">
+          <RelativeTime val={item.date} locale={language} />
+        </small>
+      </div>
+      <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
+    </div>
+  );
+}
+
+function RowExpandable({
+  item,
+  selected,
+  feedTitle,
+  language,
   itemList,
-  itemSelected,
-  onMarkAllRead,
-}: ColumnItemListProps) {
+  registry,
+  settings,
+  handleRef,
+  rowRef,
+}: RowExpandableProps) {
+  const { t } = useI18n();
+
+  return (
+    <div className="c-listwrap">
+      <div
+        ref={selected.value === item.id ? rowRef : undefined}
+        className="c-listitem d-flex flex-column user-select-none"
+        role="radio"
+        aria-checked={selected.value === item.id}
+        onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
+        <div
+          style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
+          className="d-flex align-items-center">
+          <Icon
+            small
+            name={item.status === "starred" ? "star-full" : "circle-full"}
+            className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
+          />
+          <div className="d-flex align-items-center flex-fill overflow-hidden">
+            <small className="text-truncate">{feedTitle}</small>
+            <small className="flex-shrink-0 mx-1 opacity-50">·</small>
+            <small className="flex-shrink-0 fst-italic">
+              <RelativeTime val={item.date} locale={language} />
+            </small>
+          </div>
+        </div>
+        <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
+      </div>
+      {selected.value === item.id && (
+        <div className="c-listbody">
+          <ColumnItemView
+            itemList={itemList}
+            registry={registry}
+            settings={settings}
+            handleRef={handleRef}
+            show="inline"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ColumnItemList({ settings, registry, itemList }: ColumnItemListProps) {
   const { t } = useI18n();
 
   const currentFeed = useComputed(() => {
@@ -57,8 +149,12 @@ export default function ColumnItemList({
     settings.update({ item_list_width: Math.min(Math.max(200, w), 700) });
   };
 
+  const isTwoColumn = settings.values.layout.value === "2column";
+
   const itemListRef = useRef<HTMLDivElement>(null);
   const spinnerRef = useRef<HTMLDivElement>(null);
+  const itemViewRef = useRef<ColumnItemViewHandle>(null);
+  const selectedRef = useRef<HTMLDivElement | null>(null);
 
   // Load the next page when the loading indicator enters the viewport.
   // Re-runs after each page so short lists keep filling the column.
@@ -74,17 +170,24 @@ export default function ColumnItemList({
     return () => io.disconnect();
   }, [itemList, itemList.items.value.length, itemList.loading.value]);
 
-  // Reveal the selected item
-  useEffect(() => {
-    if (itemSelected.value === null) return;
-    const timer = setTimeout(() => {
-      const el = itemListRef.current;
-      if (!el) return;
-      const selected = el.querySelector('[aria-checked="true"]');
-      if (selected) scrollto(selected, el);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [itemSelected.value]);
+  // Scroll to the selected item
+  useLayoutEffect(() => {
+    if (itemList.selectedId.value === null) return;
+
+    const scroll = itemListRef.current;
+    const target = selectedRef.current;
+    if (!scroll || !target) return;
+    if (isTwoColumn) {
+      // Expanded item shows its body below the row, so pin the row to the top.
+      const padding = parseFloat(getComputedStyle(scroll).paddingTop) || 0;
+      const scrollRect = scroll.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const offset = targetRect.top - scrollRect.top - scroll.clientTop + scroll.scrollTop;
+      scroll.scrollTo({ top: offset - padding, behavior: "instant" });
+    } else {
+      scrollto(target, scroll);
+    }
+  }, [itemList.selectedId.value, isTwoColumn]);
 
   // Reset scroll when the item query changes
   useEffect(() => {
@@ -183,9 +286,13 @@ export default function ColumnItemList({
   return (
     <div
       id="col-item-list"
-      className="vh-100 position-relative d-flex flex-column border-end flex-shrink-0"
-      style={{ width: `${settings.values.item_list_width.value}px` }}>
-      <Drag width={settings.values.item_list_width.value} onResize={resizeItemList} />
+      className={`vh-100 position-relative d-flex flex-column border-end ${
+        isTwoColumn ? "flex-grow-1" : "flex-shrink-0"
+      }`}
+      style={isTwoColumn ? undefined : { width: `${settings.values.item_list_width.value}px` }}>
+      {!isTwoColumn && (
+        <Drag width={settings.values.item_list_width.value} onResize={resizeItemList} />
+      )}
       <div className="px-2 py-1 d-flex gap-1 align-items-center">
         <Tooltip label={t("show_feeds")} className="d-md-none">
           <button
@@ -240,7 +347,7 @@ export default function ColumnItemList({
               type="button"
               className="c-button-pill"
               aria-label={t("mark_all_read")}
-              onClick={onMarkAllRead}>
+              onClick={() => itemList.markAllRead()}>
               <Icon name="check" />
             </button>
           </Tooltip>
@@ -275,31 +382,31 @@ export default function ColumnItemList({
         id="item-list-scroll"
         ref={itemListRef}
         className="d-flex flex-column p-2 overflow-auto border-top flex-grow-1 gap-1">
-        {itemList.items.value.map(item => (
-          <div
-            key={item.id}
-            className="c-listitem d-flex flex-column user-select-none"
-            role="radio"
-            aria-checked={itemSelected.value === item.id}
-            onClick={() => (itemSelected.value = item.id)}>
-            <div
-              style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
-              className="d-flex align-items-center">
-              <Icon
-                small
-                name={item.status === "starred" ? "star-full" : "circle-full"}
-                className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
-              />
-              <small className="flex-fill text-truncate me-1">
-                {(registry.feedsById.value[item.feed_id] || {}).title}
-              </small>
-              <small className="flex-shrink-0">
-                <RelativeTime val={item.date} locale={settings.values.language.value} />
-              </small>
-            </div>
-            <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
-          </div>
-        ))}
+        {itemList.items.value.map(item =>
+          isTwoColumn ? (
+            <RowExpandable
+              key={item.id}
+              item={item}
+              selected={itemList.selectedId}
+              feedTitle={registry.feedsById.value[item.feed_id]?.title}
+              language={settings.values.language.value}
+              itemList={itemList}
+              registry={registry}
+              settings={settings}
+              handleRef={itemViewRef}
+              rowRef={selectedRef}
+            />
+          ) : (
+            <Row
+              key={item.id}
+              item={item}
+              selected={itemList.selectedId}
+              feedTitle={registry.feedsById.value[item.feed_id]?.title}
+              language={settings.values.language.value}
+              rowRef={selectedRef}
+            />
+          ),
+        )}
         {(itemList.hasMore.value || itemList.loading.value) && (
           <div
             ref={spinnerRef}

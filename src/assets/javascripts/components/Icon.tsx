@@ -12,6 +12,7 @@ import {
   CircleQuestionMark,
   ClockArrowDown,
   ClockArrowUp,
+  Columns3,
   Download,
   Ellipsis,
   ExternalLink,
@@ -23,6 +24,7 @@ import {
   LogOut,
   Maximize2,
   Minimize2,
+  PanelLeft,
   Plus,
   RotateCw,
   Rss,
@@ -44,6 +46,12 @@ const ListAssorted: IconNode = [
   ["path", { d: "M9 19H3", key: "s61nz1" }],
 ];
 
+const Layout2Column: IconNode = [
+  ["path",{"d":"M3 8h18","key":"8cfjr1"}],
+  ["path",{"d":"M9 21V8","key":"q3eujn"}],
+  ["rect",{"x":"3","y":"3","width":"18","height":"18","rx":"2","key":"h1oib"}]
+]
+
 const icons = {
   anchor: Anchor,
   "alert-circle": CircleAlert,
@@ -56,6 +64,8 @@ const icons = {
   "chevron-up": ChevronUp,
   circle: Circle,
   "circle-full": icon(Circle, { fill: "currentColor" }),
+  col3: Columns3,
+  col2: PanelLeft,
   download: Download,
   edit: SquarePen,
   "external-link": ExternalLink,
