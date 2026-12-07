@@ -168,20 +168,22 @@ export const ItemListModel = createModel(
       items.value = items.value.map(i => (i.id === id ? { ...i, status } : i));
     }
 
-    function navigate(dir: number) {
-      const list = items.value;
+    async function navigate(dir: number) {
       if (selectedId.value === null) {
-        if (list.length) selectedId.value = list[0].id;
+        if (items.value.length) selectedId.value = items.value[0].id;
         return;
       }
-      const curIdx = list.findIndex(x => x.id === selectedId.value);
-      if (curIdx === -1) {
-        if (list.length) selectedId.value = list[0].id;
-        return;
+
+      const idx = items.value.findIndex(x => x.id === selectedId.value);
+      if (idx === -1) return;
+
+      // moving past the loaded list: fetch the next page
+      if (idx + dir >= items.value.length && hasMore.value && !loading.value) {
+        await load(false);
       }
-      const newIdx = curIdx + dir;
-      if (newIdx < 0 || newIdx >= list.length) return;
-      selectedId.value = list[newIdx].id;
+
+      const next = items.value[idx + dir];
+      if (next) selectedId.value = next.id;
     }
 
     const canPrev = computed(() => {
