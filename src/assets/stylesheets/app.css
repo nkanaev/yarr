@@ -333,10 +333,12 @@ body[data-outpost] .custom-modal .modal-close,
 body[data-outpost] .command-palette-dialog {
   background-color: var(--surface-dialog);
 }
-/* A floating layer's rim is the theme's rule (service spec), so with the
-   floating shadow (--shadow-2) it stands off in a flat theme too, where
-   that shadow is none. */
-body[data-outpost] { --overlay-edge: var(--border-subtle); }
+/* A floating layer's rim is the theme's layer edge (service spec), so with
+   the floating shadow (--shadow-2) it stands off in a flat theme too, where
+   that shadow is none. The rule it took before is too close to the raised
+   surface to see there; an older Outpost has no layer edge and gives the
+   rule, as before. */
+body[data-outpost] { --overlay-edge: var(--op-layer-edge, var(--border-subtle)); }
 body[data-outpost] .dropdown-menu { border-color: var(--overlay-edge); }
 /* the primary action is ink, not the accent (service spec) */
 body[data-outpost] .btn-primary {

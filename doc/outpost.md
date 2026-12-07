@@ -195,7 +195,8 @@ explicit Auto included, is kept.
   mapped in `app.css` under the same gate. Rules and a floating layer's
   rim take `--op-border-width`; a control's or field's edge never drops
   under 1px. A raised control takes `--op-shadow-1`; the menus, the dialogs
-  and the palette take `--op-shadow-2` on a rim in `--op-rule`, so they stand
+  and the palette take `--op-shadow-2` on a rim in `--op-layer-edge` (the
+  rule on an older Outpost), so they stand
   off in a flat theme. The dialog scrim is `--op-overlay`. Focus is an
   outline of `--op-focus-width` offset by `--op-focus-offset` (inset where a
   container would crop it, and kept to the room a toolbar has). Hovers take
