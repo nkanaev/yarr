@@ -302,6 +302,65 @@ export default function ColumnItemView({
           <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
         </div>
       </div>
+
+      <div
+        className={classNames("c-item-navbar mt-5", { "is-inline": show === "inline" })}
+        role="toolbar"
+        aria-label={t("kb_next_prev_article")}>
+        <button
+          type="button"
+          className="c-button-pill"
+          aria-label={t("previous_article")}
+          onClick={() => itemList.navigate(-1)}
+          disabled={!itemList.canPrev.value}>
+          <Icon name="chevron-left" />
+        </button>
+        <button
+          type="button"
+          className="c-button-pill"
+          aria-label={t("next_article")}
+          onClick={() => itemList.navigate(1)}
+          disabled={!itemList.canNext.value}>
+          <Icon name="chevron-right" />
+        </button>
+        <div className="border-start my-2" role="separator" />
+        <button
+          type="button"
+          className="c-button-pill"
+          aria-label={t("read_here")}
+          aria-pressed={!!readabilityContent.value}
+          onClick={toggleReadability}>
+          <Icon
+            className={classNames({ "is-loading": loadingReadability.value })}
+            name="book-open"
+          />
+        </button>
+        <button
+          type="button"
+          className="c-button-pill"
+          aria-label={t("mark_starred")}
+          aria-pressed={item.status === "starred"}
+          onClick={() => itemList.item.toggle(item, "starred")}>
+          <Icon name={item.status === "starred" ? "star-full" : "star"} />
+        </button>
+        <a
+          className="c-button-pill"
+          href={item.link}
+          rel="noopener noreferrer"
+          target="_blank"
+          referrerPolicy="no-referrer"
+          aria-label={t("open_link")}>
+          <Icon name="external-link" />
+        </a>
+        <div className="border-start my-2" role="separator" />
+        <button
+          type="button"
+          className="c-button-pill"
+          aria-label={t("close_article")}
+          onClick={() => (itemList.selectedId.value = null)}>
+          <Icon name="x" />
+        </button>
+      </div>
     </div>
   );
 }
