@@ -111,13 +111,15 @@ export default function App() {
 
   useEffect(() => setupKeybindings(keyActionsRef), []);
 
-  const isTwoColumn = settings.values.layout.value === "2column";
+  const layout = settings.values.layout.value;
+  const isTwoColumn = layout === "2column";
+  const feedSelected = settings.values.feed.value !== null;
+  const itemSelected = itemList.selectedId.value !== null;
+  // 2-column expands the item inline, so it never enters the item view.
+  const view = !isTwoColumn && itemSelected ? "item" : feedSelected ? "itemlist" : "feedlist";
 
   return (
-    <div
-      className={`d-flex ${settings.values.feed.value !== null ? "feed-selected" : ""} ${
-        !isTwoColumn && itemList.selectedId.value !== null ? "item-selected" : ""
-      }`}>
+    <div className="d-flex" data-layout={layout} data-active={view}>
       <ColumnFeedList
         settings={settings}
         registry={registry}

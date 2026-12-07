@@ -1,74 +1,82 @@
 /* responsive layout
 
-   tablet:
-     none selected: show feed list & item list
-     feed selected: show feed list & item list
-     item selected: show item
-   mobile:
-     none selected: show feed list
-     feed selected: show item list
-     item selected: show item
+   App root carries:
+     data-layout = 2column | 3column
+     data-active = feedlist | itemlist | item
+
+   item exists only in 3column; 2column expands items inline.
+   Visibility targets only the top-level columns: 2column renders an inline
+   #col-item inside #col-item-list, which must stay visible.
+
+   visible columns by state (feed = #col-feed-list, list = #col-item-list, item = #col-item):
+
+    active    | mobile      | tablet 3col  | tablet 2col  | desktop 3col       | desktop 2col
+    ----------+-------------+--------------+--------------+--------------------+--------------
+    feedlist  | feed        | feed + list  | feed + list  | feed + list + item | feed + list
+    itemlist  | list        | feed + list  | feed + list  | feed + list + item | feed + list
+    item      | item        | item         | -            | feed + list + item | -
 */
 
-@media (min-width: 768px) and (max-width: 991.98px) {
-  #app #col-feed-list {
-    width: 35% !important;
-  }
-  #app #col-item-list {
-    width: 65% !important;
+#app [data-active] > #col-feed-list,
+#app [data-active] > #col-item-list,
+#app [data-active] > #col-item {
+  display: none !important;
+  min-width: 0;
+}
+
+/* mobile: one pane, chosen by active */
+#app [data-active="feedlist"] > #col-feed-list,
+#app [data-active="itemlist"] > #col-item-list,
+#app [data-active="item"] > #col-item {
+  display: flex !important;
+}
+
+@media (width < 768px) {
+  #app [data-active] > #col-feed-list,
+  #app [data-active] > #col-item-list {
+    flex: 1 1 100%;
     border-right-width: 0 !important;
   }
-  #app #col-item {
-    display: none !important;
+  #app [data-active] > #col-item {
+    flex: 1 1 100%;
+  }
+}
+
+/* tablet */
+@media (768px <= width < 992px) {
+  #app [data-active="feedlist"] > #col-feed-list,
+  #app [data-active="feedlist"] > #col-item-list,
+  #app [data-active="itemlist"] > #col-feed-list,
+  #app [data-active="itemlist"] > #col-item-list {
+    display: flex !important;
+  }
+  #app [data-layout="3column"][data-active="item"] > #col-item {
+    display: flex !important;
   }
 
-  #app .item-selected #col-feed-list {
-    display: none !important;
+  #app [data-active] > #col-feed-list {
+    flex: 0 0 35%;
   }
-  #app .item-selected #col-item-list {
-    display: none !important;
+  #app [data-active] > #col-item-list {
+    flex: 0 0 65%;
+    border-right-width: 0 !important;
   }
-  #app .item-selected #col-item {
+  #app [data-active] > #col-item {
+    flex: 1 1 100%;
+  }
+}
+
+/* desktop */
+@media (width >= 992px) {
+  #app [data-active] > #col-feed-list,
+  #app [data-active] > #col-item-list,
+  #app [data-layout="3column"] > #col-item {
     display: flex !important;
   }
 }
 
-@media (max-width: 767.98px) {
-  #app #col-feed-list {
-    width: 100% !important;
-    border-right-width: 0 !important;
-  }
-  #app #col-item-list {
-    width: 100% !important;
-    display: none !important;
-    border-right-width: 0 !important;
-  }
-  #app #col-item {
-    width: 100% !important;
-    display: none !important;
-  }
-
-  #app .feed-selected #col-feed-list {
-    display: none !important;
-  }
-  #app .feed-selected #col-item-list {
-    display: flex !important;
-  }
-
-  #app .item-selected #col-feed-list {
-    display: none !important;
-  }
-  #app .item-selected #col-item-list {
-    display: none !important;
-  }
-  #app .item-selected #col-item {
-    display: flex !important;
-  }
-}
-
-/* styles for both mobile & tablet layout */
-
-@media (max-width: 991.98px) {
+/* shared mobile + tablet */
+@media (width < 992px) {
   .drag {
     cursor: default;
   }
@@ -78,7 +86,7 @@
   }
 }
 
-/* fullscreen article view: overlay the article above the columns */
+/* fullscreen article view */
 #app #col-item.is-fullscreen {
   position: fixed;
   inset: 0;
