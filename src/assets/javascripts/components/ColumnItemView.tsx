@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "preact/hooks";
-import { useSignal } from "@preact/signals";
+import { signal, useSignal } from "@preact/signals";
 import api from "../api";
 import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
@@ -14,6 +14,8 @@ import Tooltip from "./Tooltip";
 export interface ColumnItemViewHandle {
   toggleReadability: () => void;
 }
+
+export const isFullscreen = signal(false);
 
 interface ColumnItemProps {
   itemList: AppItemList;
@@ -31,7 +33,6 @@ export default function ColumnItemView({
   show,
 }: ColumnItemProps) {
   const { t } = useI18n();
-  const isFullscreen = useSignal(false);
   const readabilityContent = useSignal("");
   const loadingReadability = useSignal(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -238,7 +239,7 @@ export default function ColumnItemView({
         <Tooltip label={isFullscreen.value ? t("fullscreen_leave") : t("fullscreen_enter")}>
           <button
             type="button"
-            className="c-button-pill d-none d-lg-flex"
+            className="c-button-pill c-fullscreen-toggle"
             aria-label={isFullscreen.value ? t("fullscreen_leave") : t("fullscreen_enter")}
             onClick={() => (isFullscreen.value = !isFullscreen.value)}>
             <Icon name={isFullscreen.value ? "fullscreen-exit" : "fullscreen"} />

@@ -93,3 +93,10 @@
   z-index: 1;
   background: var(--v-bg);
 }
+
+/* mobile already shows the article pane full width in 3column layout */
+@media (width < 768px) {
+  #app [data-layout="3column"] .c-fullscreen-toggle {
+    display: none !important;
+  }
+}
