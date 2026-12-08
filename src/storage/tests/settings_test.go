@@ -92,7 +92,6 @@ func TestSettingsExhaustive(t *testing.T) {
 			// 2. Check UpdateSettingsParams
 			foundInParams := false
 			for pField := range paramsType.Fields() {
-				pField := pField
 				pJsonTag, _, _ := strings.Cut(pField.Tag.Get("json"), ",")
 				if pJsonTag == jsonKey {
 					foundInParams = true

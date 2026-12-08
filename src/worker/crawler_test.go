@@ -62,8 +62,7 @@ func TestListItemsRejectsOversizedBody(t *testing.T) {
 
 	select {
 	case err := <-errCh:
-		var maxErr *http.MaxBytesError
-		if !errors.As(err, &maxErr) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); !ok {
 			t.Fatalf("listItems error = %v; want *http.MaxBytesError", err)
 		}
 	case <-time.After(5 * time.Second):
