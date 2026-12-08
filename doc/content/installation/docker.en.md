@@ -16,6 +16,8 @@ Run the container:
 
 The database is stored in the volume `yarr-data`.
 
+The image sets `YARR_ADDR=0.0.0.0:7070` and `YARR_DB=/data/yarr.db`. Add [command-line options]({{< relref "command-line" >}}) after the image name or as `YARR_*` environment variables (`-e`); both override these defaults.
+
 ## Docker Compose with PostgreSQL
 
 To run yarr with PostgreSQL, use a `docker-compose.yml` file:
