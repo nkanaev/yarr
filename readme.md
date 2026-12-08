@@ -4,7 +4,7 @@
 
 * Single binary, no dependencies
 * Cross-platform - Windows / macOS / Linux
-* Desktop app or Self-hosted
+* Desktop app, Self-hosted or [Hosted](https://yarrd.co/)
 * SQLite or Postgres
 
 ![screenshot](etc/promo.png)
