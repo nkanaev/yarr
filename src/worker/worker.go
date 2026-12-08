@@ -47,7 +47,9 @@ func (w *Worker) FindFeedFavicon(feed model.Feed) {
 		log.Printf("Failed to find favicon for %s (%s): %s", feed.FeedLink, feed.Link, err)
 	}
 	if icon != nil {
-		w.db.UpdateFeed(feed.Id, model.UpdateFeedParams{Icon: model.SetNullable(icon)})
+		if _, err := w.db.UpdateFeed(feed.Id, model.UpdateFeedParams{Icon: model.SetNullable(icon)}); err != nil {
+			log.Printf("Failed to save favicon for %s: %s", feed.FeedLink, err)
+		}
 	}
 }
 
@@ -127,15 +129,21 @@ func (w *Worker) refresher(feeds []model.Feed) {
 	log.Printf("Finished refreshing %d feeds", len(feeds))
 }
 
+func (w *Worker) setFeedError(feedID int64, msg *string) {
+	if _, err := w.db.UpdateFeedState(feedID, model.UpdateFeedStateParams{LastError: msg}); err != nil {
+		log.Printf("Failed to update state of feed %d: %s", feedID, err)
+	}
+}
+
 func (w *Worker) worker(srcqueue <-chan model.Feed, dstqueue chan<- []model.Item) {
 	for feed := range srcqueue {
 		empty := ""
-		w.db.UpdateFeedState(feed.Id, model.UpdateFeedStateParams{LastError: &empty})
+		w.setFeedError(feed.Id, &empty)
 
 		items, err := listItems(w.client, feed)
 		if err != nil {
 			errMsg := err.Error()
-			w.db.UpdateFeedState(feed.Id, model.UpdateFeedStateParams{LastError: &errMsg})
+			w.setFeedError(feed.Id, &errMsg)
 		}
 		if len(items) > 0 && feed.Icon == nil {
 			w.FindFeedFavicon(feed)

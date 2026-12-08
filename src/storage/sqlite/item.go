@@ -290,7 +290,10 @@ func (s *SQLiteStorage) FeedStats() []model.FeedStat {
 	}
 	for rows.Next() {
 		stat := model.FeedStat{}
-		rows.Scan(&stat.FeedId, &stat.UnreadCount, &stat.StarredCount)
+		if err := rows.Scan(&stat.FeedId, &stat.UnreadCount, &stat.StarredCount); err != nil {
+			log.Print(err)
+			continue
+		}
 		result = append(result, stat)
 	}
 	return result

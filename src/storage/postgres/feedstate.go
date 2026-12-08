@@ -19,7 +19,7 @@ func (s *PostgresStorage) ListFeedStates() ([]model.FeedState, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	states := make([]model.FeedState, 0)
 	for rows.Next() {

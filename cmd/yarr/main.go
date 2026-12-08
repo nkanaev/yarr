@@ -66,7 +66,9 @@ func resolveDuration(raw string) (time.Duration, error) {
 }
 
 func main() {
-	platform.FixConsoleIfNeeded()
+	if err := platform.FixConsoleIfNeeded(); err != nil {
+		log.Print("Failed to fix console: ", err)
+	}
 
 	var addr, db, authfile, auth, certfile, keyfile, basepath, logfile, clientTimeout string
 	var ver, open bool
@@ -136,7 +138,7 @@ func main() {
 		if err != nil {
 			log.Fatal("Failed to setup log file: ", err)
 		}
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 		log.SetOutput(file)
 	} else {
 		log.SetOutput(os.Stdout)
@@ -169,7 +171,7 @@ func main() {
 		if err != nil {
 			log.Fatal("Failed to open auth file: ", err)
 		}
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 		username, password, err = parseAuthfile(f)
 		if err != nil {
 			log.Fatal("Failed to parse auth file: ", err)
@@ -230,7 +232,9 @@ func main() {
 
 	log.Printf("starting server at %s", srv.GetAddr())
 	if open {
-		platform.Open(srv.GetAddr())
+		if err := platform.Open(srv.GetAddr()); err != nil {
+			log.Print("Failed to open browser: ", err)
+		}
 	}
 	wrk.StartFeedCleaner()
 	wrk.SetRefreshRate(store.GetSettings().RefreshRate)

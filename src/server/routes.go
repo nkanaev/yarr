@@ -164,10 +164,14 @@ func (s *Server) handleFolder(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		s.db(r).UpdateFolder(id, model.UpdateFolderParams{
+		if _, err := s.db(r).UpdateFolder(id, model.UpdateFolderParams{
 			Title:      body.Title,
 			IsExpanded: body.IsExpanded,
-		})
+		}); err != nil {
+			log.Print(err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 	case http.MethodDelete:
 		s.db(r).DeleteFolder(id)
@@ -228,10 +232,14 @@ func (s *Server) handleFeedList(w http.ResponseWriter, r *http.Request) {
 			)
 		case result.Feed != nil:
 			feed := result.Feed
-			s.db(r).UpdateFeed(
+			if _, err := s.db(r).UpdateFeed(
 				feed.Id,
 				model.UpdateFeedParams{FolderID: model.SetNullable(form.FolderID)},
-			)
+			); err != nil {
+				log.Print(err)
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
 			feed.FolderId = form.FolderID
 			writeJSON(w, http.StatusOK, map[string]any{
 				"status": "success",
@@ -286,7 +294,11 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 				params.FeedLink = &l
 			}
 		}
-		s.db(r).UpdateFeed(id, params)
+		if _, err := s.db(r).UpdateFeed(id, params); err != nil {
+			log.Print(err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 	case http.MethodDelete:
 		s.db(r).DeleteFeed(id)
@@ -483,7 +495,9 @@ func (s *Server) handleOPMLExport(w http.ResponseWriter, r *http.Request) {
 			doc.Folders = append(doc.Folders, opmlfolder)
 		}
 
-		w.Write([]byte(doc.OPML()))
+		if _, err := w.Write([]byte(doc.OPML())); err != nil {
+			log.Print(err)
+		}
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
@@ -519,7 +533,7 @@ func (s *Server) handlePageCrawl(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "", http.StatusBadGateway)
 		return
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		log.Printf("failed to fetch %s: status %d", url, res.StatusCode)

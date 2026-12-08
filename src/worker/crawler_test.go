@@ -27,7 +27,7 @@ func TestDiscoverFeedLinkCycle(t *testing.T) {
 			target = "/b"
 		}
 		w.Header().Set("Content-Type", "text/html")
-		fmt.Fprintf(w, `<html><head><link rel="alternate" type="application/rss+xml" href="%s"></head></html>`, target)
+		_, _ = fmt.Fprintf(w, `<html><head><link rel="alternate" type="application/rss+xml" href="%s"></head></html>`, target)
 	}))
 	defer srv.Close()
 
@@ -43,7 +43,7 @@ func TestDiscoverFeedLinkCycle(t *testing.T) {
 func TestListItemsRejectsOversizedBody(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/rss+xml")
-		fmt.Fprint(w, `<?xml version="1.0"?><rss version="2.0"><channel>`)
+		_, _ = fmt.Fprint(w, `<?xml version="1.0"?><rss version="2.0"><channel>`)
 
 		chunk := bytes.Repeat([]byte(" "), 32*1024)
 		for {

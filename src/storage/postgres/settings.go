@@ -14,36 +14,44 @@ func (s *PostgresStorage) GetSettings() model.Settings {
 		log.Print(err)
 		return result
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	for rows.Next() {
 		var key string
 		var val []byte
-		rows.Scan(&key, &val)
+		if err := rows.Scan(&key, &val); err != nil {
+			log.Print(err)
+			continue
+		}
+		unmarshal := func(dst any) {
+			if err := json.Unmarshal(val, dst); err != nil {
+				log.Printf("settings: invalid value for %q: %s", key, err)
+			}
+		}
 
 		switch key {
 		case "filter":
-			json.Unmarshal(val, &result.Filter)
+			unmarshal(&result.Filter)
 		case "feed":
-			json.Unmarshal(val, &result.Feed)
+			unmarshal(&result.Feed)
 		case "feed_list_width":
-			json.Unmarshal(val, &result.FeedListWidth)
+			unmarshal(&result.FeedListWidth)
 		case "item_list_width":
-			json.Unmarshal(val, &result.ItemListWidth)
+			unmarshal(&result.ItemListWidth)
 		case "sort_newest_first":
-			json.Unmarshal(val, &result.SortNewestFirst)
+			unmarshal(&result.SortNewestFirst)
 		case "theme_name":
-			json.Unmarshal(val, &result.ThemeName)
+			unmarshal(&result.ThemeName)
 		case "theme_font":
-			json.Unmarshal(val, &result.ThemeFont)
+			unmarshal(&result.ThemeFont)
 		case "theme_size":
-			json.Unmarshal(val, &result.ThemeSize)
+			unmarshal(&result.ThemeSize)
 		case "refresh_rate":
-			json.Unmarshal(val, &result.RefreshRate)
+			unmarshal(&result.RefreshRate)
 		case "language":
-			json.Unmarshal(val, &result.Language)
+			unmarshal(&result.Language)
 		case "layout":
-			json.Unmarshal(val, &result.Layout)
+			unmarshal(&result.Layout)
 		}
 	}
 	return result
@@ -55,7 +63,7 @@ func (s *PostgresStorage) UpdateSettings(params model.UpdateSettingsParams) bool
 		log.Print(err)
 		return false
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	update := func(key string, val any) error {
 		valEncoded, err := json.Marshal(val)

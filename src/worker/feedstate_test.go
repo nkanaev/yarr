@@ -16,7 +16,7 @@ func newTestDB(t *testing.T) storage.Storage {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	return db
 }
 
@@ -25,7 +25,9 @@ func TestFeedStateStoreGet(t *testing.T) {
 	feed := db.CreateFeed(model.CreateFeedParams{Title: "Test", FeedLink: "http://example.com"})
 	lmod := "Wed, 04 Mar 2026 05:06:07 GMT"
 	etag := "v1"
-	db.UpdateFeedState(feed.Id, model.UpdateFeedStateParams{HTTPLastModified: &lmod, HTTPEtag: &etag})
+	if _, err := db.UpdateFeedState(feed.Id, model.UpdateFeedStateParams{HTTPLastModified: &lmod, HTTPEtag: &etag}); err != nil {
+		t.Fatal(err)
+	}
 
 	state, err := NewFeedStateStore(db).Get(contextSetFeedID(context.Background(), feed.Id))
 	if err != nil {

@@ -35,7 +35,7 @@ func TestAddFeedTitle(t *testing.T) {
 			db := newTestDB(t)
 			feedSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/rss+xml")
-				w.Write([]byte(feedFixture))
+				_, _ = w.Write([]byte(feedFixture))
 			}))
 			defer feedSrv.Close()
 
@@ -64,7 +64,7 @@ func TestAddFeedChoices(t *testing.T) {
 	db := newTestDB(t)
 	pageSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
-		w.Write([]byte(`<html><head>
+		_, _ = w.Write([]byte(`<html><head>
 			<link rel="alternate" type="application/rss+xml" title="First" href="http://example.com/one.xml">
 			<link rel="alternate" type="application/atom+xml" title="Second" href="http://example.com/two.xml">
 		</head></html>`))

@@ -214,3 +214,18 @@ func extractAssertions(comment string) (assertions []string) {
 	}
 	return
 }
+
+func TestParseAndFixBadURLKeepsFeed(t *testing.T) {
+	const rss = `<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>` +
+		`<link>http://example.com/</link>` +
+		`<item><title>bad</title><link>http://example.com/%zz</link></item>` +
+		`<item><title>good</title><link>/b</link></item></channel></rss>`
+
+	feed, err := ParseAndFix(strings.NewReader(rss), "http://example.com", "")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(feed.Items) != 2 {
+		t.Fatalf("got %d items; want 2", len(feed.Items))
+	}
+}

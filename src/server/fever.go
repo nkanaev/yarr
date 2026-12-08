@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -93,7 +94,9 @@ const maxFeverBodySize = 1 << 10 // 1 KB
 
 func (s *Server) handleFever(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxFeverBodySize)
-	r.ParseMultipartForm(maxFeverBodySize)
+	if err := r.ParseMultipartForm(maxFeverBodySize); err != nil && !errors.Is(err, http.ErrNotMultipart) {
+		log.Print(err)
+	}
 	if !s.feverAuth(r) {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"api_version":            3,

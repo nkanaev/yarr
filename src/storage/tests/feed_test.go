@@ -61,11 +61,13 @@ func TestUpdateFeed(t *testing.T) {
 		icon := model.Icon("icon")
 
 		title := "newtitle"
-		db.UpdateFeed(feed1.Id, model.UpdateFeedParams{
+		if _, err := db.UpdateFeed(feed1.Id, model.UpdateFeedParams{
 			Title:    &title,
 			FolderID: model.SetNullable(&folder.Id),
 			Icon:     model.SetNullable(&icon),
-		})
+		}); err != nil {
+			t.Fatal(err)
+		}
 
 		feed2 := db.GetFeed(feed1.Id)
 		if feed2.Title != "newtitle" {

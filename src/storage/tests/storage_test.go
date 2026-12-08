@@ -92,7 +92,7 @@ func startPostgresContainer(t *testing.T, image string) (string, func()) {
 		ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 		err = db.PingContext(ctx)
 		cancel()
-		db.Close()
+		_ = db.Close()
 		if err == nil {
 			goto ready
 		}

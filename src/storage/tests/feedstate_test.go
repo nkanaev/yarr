@@ -56,7 +56,9 @@ func TestUpdateFeedState_Partial(t *testing.T) {
 	dbtest(t, func(t *testing.T, s storage.Storage) {
 		f := s.CreateFeed(model.CreateFeedParams{Title: "Test", FeedLink: "http://example.com"})
 		etag := "v1"
-		s.UpdateFeedState(f.Id, model.UpdateFeedStateParams{HTTPEtag: &etag})
+		if _, err := s.UpdateFeedState(f.Id, model.UpdateFeedStateParams{HTTPEtag: &etag}); err != nil {
+			t.Fatal(err)
+		}
 
 		newErr := "new error"
 		_, err := s.UpdateFeedState(f.Id, model.UpdateFeedStateParams{
@@ -83,7 +85,9 @@ func TestUpdateFeedState_ClearError(t *testing.T) {
 	dbtest(t, func(t *testing.T, s storage.Storage) {
 		f := s.CreateFeed(model.CreateFeedParams{Title: "Test", FeedLink: "http://example.com"})
 		errMsg := "error"
-		s.UpdateFeedState(f.Id, model.UpdateFeedStateParams{LastError: &errMsg})
+		if _, err := s.UpdateFeedState(f.Id, model.UpdateFeedStateParams{LastError: &errMsg}); err != nil {
+			t.Fatal(err)
+		}
 
 		empty := ""
 		_, err := s.UpdateFeedState(f.Id, model.UpdateFeedStateParams{
@@ -109,8 +113,12 @@ func TestListFeedStates(t *testing.T) {
 		f2 := s.CreateFeed(model.CreateFeedParams{Title: "F2", FeedLink: "L2"})
 
 		errMsg := "fail"
-		s.UpdateFeedState(f1.Id, model.UpdateFeedStateParams{LastError: &errMsg})
-		s.UpdateFeedState(f2.Id, model.UpdateFeedStateParams{HTTPEtag: new("e")})
+		if _, err := s.UpdateFeedState(f1.Id, model.UpdateFeedStateParams{LastError: &errMsg}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.UpdateFeedState(f2.Id, model.UpdateFeedStateParams{HTTPEtag: new("e")}); err != nil {
+			t.Fatal(err)
+		}
 
 		states, err := s.ListFeedStates()
 		if err != nil {

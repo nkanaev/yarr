@@ -42,7 +42,7 @@ func migrate(db *sql.DB) error {
 		}
 
 		if err := migrations[v-1](tx); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return fmt.Errorf("migration %d: %w", v, err)
 		}
 
@@ -50,7 +50,7 @@ func migrate(db *sql.DB) error {
 			`insert into schema_version (version) values ($1)
 			 on conflict do nothing`, v,
 		); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return fmt.Errorf("migration %d record version: %w", v, err)
 		}
 

@@ -278,11 +278,14 @@ func TestFeverMultipartForm(t *testing.T) {
 
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
-	mw.WriteField("api_key", f.apiKey)
-	mw.WriteField("mark", "item")
-	mw.WriteField("as", "read")
-	mw.WriteField("id", "42")
-	mw.Close()
+	for _, kv := range [][2]string{{"api_key", f.apiKey}, {"mark", "item"}, {"as", "read"}, {"id", "42"}} {
+		if err := mw.WriteField(kv[0], kv[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/fever/?api", &body)

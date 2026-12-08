@@ -95,7 +95,7 @@ func (s *Server) Start() {
 	httpserver := &http.Server{Handler: s.Handler()}
 	if s.CertFile != "" && s.KeyFile != "" {
 		err = httpserver.ServeTLS(ln, s.CertFile, s.KeyFile)
-		ln.Close()
+		_ = ln.Close()
 	} else {
 		err = httpserver.Serve(ln)
 	}

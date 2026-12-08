@@ -62,7 +62,7 @@ func (s *PostgresStorage) ListFolders() []model.Folder {
 		log.Print(err)
 		return result
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	for rows.Next() {
 		var f model.Folder

@@ -67,7 +67,7 @@ func roundTrip(t *testing.T, middleware Middleware, req *http.Request) *http.Req
 	if err != nil {
 		t.Fatal(err)
 	}
-	res.Body.Close()
+	_ = res.Body.Close()
 	if seen == nil {
 		t.Fatal("inner round tripper was not reached")
 	}
@@ -124,7 +124,7 @@ func TestConditionalRequestsStoresHeaders(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		res.Body.Close()
+		_ = res.Body.Close()
 		if store.puts != 1 {
 			t.Errorf("puts = %d; want 1", store.puts)
 		}
@@ -159,7 +159,7 @@ func TestConditionalRequestsContinuesOnStorePutError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("err = %v; want the already-received response returned uncached", err)
 	}
-	res.Body.Close()
+	_ = res.Body.Close()
 	if res.StatusCode != http.StatusOK {
 		t.Errorf("StatusCode = %d; want %d", res.StatusCode, http.StatusOK)
 	}

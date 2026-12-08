@@ -45,7 +45,7 @@ func discoverFeed(c *http.Client, candidateUrl string, visited map[string]struct
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != 200 {
 		return nil, fmt.Errorf("status code %d", res.StatusCode)
 	}
@@ -106,7 +106,7 @@ func findFavicon(c *http.Client, siteUrl, feedUrl string) (*model.Icon, error) {
 
 	if siteUrl != "" {
 		if res, err := c.Get(siteUrl); err == nil {
-			defer res.Body.Close()
+			defer func() { _ = res.Body.Close() }()
 			if body, err := io.ReadAll(http.MaxBytesReader(nil, res.Body, maxBodySize)); err == nil {
 				urls = append(urls, scraper.FindIcons(string(body), siteUrl)...)
 				if c := favicon(siteUrl); c != "" {
@@ -125,7 +125,7 @@ func findFavicon(c *http.Client, siteUrl, feedUrl string) (*model.Icon, error) {
 		if err != nil {
 			continue
 		}
-		defer res.Body.Close()
+		defer func() { _ = res.Body.Close() }()
 		if res.StatusCode != 200 {
 			continue
 		}
@@ -176,7 +176,7 @@ func listItems(c *http.Client, f model.Feed) ([]model.Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 
 	switch {
 	case res.StatusCode < 200 || res.StatusCode > 399:

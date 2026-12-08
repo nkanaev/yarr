@@ -89,7 +89,7 @@ func (s *PostgresStorage) ListFeeds() []model.Feed {
 		log.Print(err)
 		return result
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	for rows.Next() {
 		var f model.Feed

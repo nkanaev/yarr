@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -191,7 +192,9 @@ func TestFeedCreateSuccess(t *testing.T) {
 		t.Fatalf("expected 200, got %d", recorder.Result().StatusCode)
 	}
 	var resp map[string]any
-	json.NewDecoder(recorder.Result().Body).Decode(&resp)
+	if err := json.NewDecoder(recorder.Result().Body).Decode(&resp); err != nil {
+		t.Fatal(err)
+	}
 	if resp["status"] != "success" {
 		t.Fatalf("expected success, got %v", resp["status"])
 	}
@@ -209,7 +212,9 @@ func TestFeedCreateMultiple(t *testing.T) {
 		t.Fatalf("expected 200, got %d", recorder.Result().StatusCode)
 	}
 	var resp map[string]any
-	json.NewDecoder(recorder.Result().Body).Decode(&resp)
+	if err := json.NewDecoder(recorder.Result().Body).Decode(&resp); err != nil {
+		t.Fatal(err)
+	}
 	if resp["status"] != "multiple" {
 		t.Fatalf("expected multiple, got %v", resp["status"])
 	}
@@ -277,7 +282,7 @@ func TestPageCrawlSuccess(t *testing.T) {
 			t.Errorf("expected user agent %q, got %q", "test-agent", got)
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		io.WriteString(w, `<!doctype html>
+		_, _ = io.WriteString(w, `<!doctype html>
 <html>
 <head><title>Test article</title></head>
 <body>
@@ -352,5 +357,52 @@ func TestPageCrawlRejectsInternalRedirect(t *testing.T) {
 	recorder := crawlPage(t, server, "http://example.com/article", "")
 	if recorder.Code != http.StatusBadGateway {
 		t.Fatalf("expected 502, got %d", recorder.Code)
+	}
+}
+
+// failingStore wraps a real storage and makes every update fail.
+type failingStore struct {
+	storage.Storage
+}
+
+func (failingStore) UpdateFeed(int64, model.UpdateFeedParams) (bool, error) {
+	return false, errors.New("db down")
+}
+
+func (failingStore) UpdateFolder(int64, model.UpdateFolderParams) (bool, error) {
+	return false, errors.New("db down")
+}
+
+func TestUpdateFailureReturns500(t *testing.T) {
+	log.SetOutput(io.Discard)
+	defer log.SetOutput(os.Stderr)
+
+	db, err := storage.New(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := db.CreateFolder("f")
+	feed := db.CreateFeed(model.CreateFeedParams{Title: "t", FeedLink: "http://example.com/feed"})
+
+	server := NewServer("127.0.0.1:8000")
+	server.Storage = NewLocalStorage(failingStore{db})
+	server.Ingestor = fakeIngestor{result: AddFeedResult{Feed: feed}}
+	handler := server.Handler()
+
+	tests := []struct{ name, method, path, body string }{
+		{"folder update", "PUT", fmt.Sprintf("/api/folders/%d", folder.Id), `{"title":"x"}`},
+		{"feed update", "PUT", fmt.Sprintf("/api/feeds/%d", feed.Id), `{"title":"x"}`},
+		{"feed create", "POST", "/api/feeds", `{"url":"http://example.com","folder_id":1}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != http.StatusInternalServerError {
+				t.Fatalf("expected 500, got %d", rec.Code)
+			}
+		})
 	}
 }

@@ -42,7 +42,7 @@ func Gzip(next http.Handler) http.HandlerFunc {
 		defer gzipPool.Put(gz)
 
 		gz.Reset(w)
-		defer gz.Close()
+		defer func() { _ = gz.Close() }()
 
 		// 4. Wrap response writer and execute next handler
 		gzw := gzipResponseWriter{
