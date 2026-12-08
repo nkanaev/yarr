@@ -1,0 +1,33 @@
+name: Lint
+
+on: workflow_call
+
+jobs:
+  lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            tags: sqlite_foreign_keys sqlite_json sqlite_fts5
+          - os: macos-latest
+            tags: sqlite_foreign_keys sqlite_json sqlite_fts5 gui
+          - os: windows-latest
+            tags: sqlite_foreign_keys sqlite_json sqlite_fts5 gui
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+
+    - name: Set up Go
+      uses: actions/setup-go@v6
+      with:
+        go-version-file: 'go.mod'
+
+    - name: Run golangci-lint
+      uses: golangci/golangci-lint-action@v8
+      with:
+        version: v2.15.0
+        args: --build-tags "${{ matrix.tags }}"
