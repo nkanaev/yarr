@@ -1,4 +1,4 @@
-Contributions to *yarr* are welcome.
+# Guidelines
 
 The project values simplicity and substance over style:
 
@@ -7,34 +7,35 @@ The project values simplicity and substance over style:
   - few dependencies
   - few abstractions
 - content-first UI:
-  - as little [chrome][ui-chrome] as possible
+  - as little UI clutter as possible
   - fast response to user interaction
   - animations only to draw attention or aid navigation
   - few settings, only when they help focus on content
   - dense, aligned, structured UI and content
 
-Spotted a bug, or have a measurable performance improvement idea? File an [issue
-ticket][issue-tickets]. Want to fix it yourself? Pull requests are welcome without
-an issue ticket.
+# Contributing
 
-Changing the UI? Open a [discussion][discussions] first: brief description,
-screenshots if possible, and why it helps other users.
+Contributions are welcome. In particular:
 
-For security issues, email nkanaev@live.com.
+- bug reports and fixes, security reports
+- code improvements: performance, accessibility, Docker
+- documentation, localisation, proofreading
+- feedback: UI/UX, Fever API validation
 
-Don't know where to start? You can help out with:
+Please follow these rules:
 
-- suggesting or proofreading localisations
-- validating the Fever API
-- improving accessibility
-- hardening Docker images
-- expanding documentation
+- open a [ticket] or a [discussion] and agree on the change first
+- send small, focused pull requests
+- add unit tests when applicable
+- report security issues privately
 
-AI usage policy: use responsibly, verify, disclose.
+Bug fixes can go straight to a pull request.
 
-Thanks.
+AI usage policy:
 
-[ui-chrome]: https://en.wikipedia.org/wiki/Graphical_user_interface#GUI_and_interaction_design
-[issue-tickets]: https://github.com/nkanaev/yarr/issues
-[pull-requests]: https://github.com/nkanaev/yarr/pulls
-[discussions]: https://github.com/nkanaev/yarr/discussions
+- Do not write tickets, PR descriptions or commentary using AI.
+- Human interaction preferred; English not required.
+- Code responsibly, verify, disclose.
+
+[ticket]: https://github.com/nkanaev/yarr/issues
+[discussion]: https://github.com/nkanaev/yarr/discussions
