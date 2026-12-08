@@ -1,18 +1,3 @@
-# Guidelines
-
-The project values simplicity and substance over style:
-
-- simple codebase
-  - little tooling
-  - few dependencies
-  - few abstractions
-- content-first UI:
-  - as little UI clutter as possible
-  - fast response to user interaction
-  - animations only to draw attention or aid navigation
-  - few settings, only when they help focus on content
-  - dense, aligned, structured UI and content
-
 # Contributing
 
 Contributions are welcome. In particular:
@@ -39,3 +24,18 @@ AI usage policy:
 
 [ticket]: https://github.com/nkanaev/yarr/issues
 [discussion]: https://github.com/nkanaev/yarr/discussions
+
+# Guidelines
+
+The project values simplicity and substance over style:
+
+- simple codebase
+  - little tooling
+  - few dependencies
+  - few abstractions
+- content-first UI:
+  - as little UI clutter as possible
+  - fast response to user interaction
+  - animations only to draw attention or aid navigation
+  - few settings, only when they help focus on content
+  - dense, aligned, structured UI and content
