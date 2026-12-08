@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/nkanaev/yarr/src/content/htmlutil"
-	"github.com/nkanaev/yarr/src/ext"
 	"github.com/nkanaev/yarr/src/content/readability"
 	"github.com/nkanaev/yarr/src/content/sanitizer"
 	"github.com/nkanaev/yarr/src/content/silo"
+	"github.com/nkanaev/yarr/src/ext"
 	"github.com/nkanaev/yarr/src/parser/opml"
 	"github.com/nkanaev/yarr/src/server/middleware"
 	"github.com/nkanaev/yarr/src/storage/model"
@@ -55,6 +55,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/static/{path...}", http.StripPrefix("/static/", staticFS).ServeHTTP)
 	mux.HandleFunc("/fever/", s.handleFever)
 	mux.HandleFunc("/greader/", s.handleGReader)
+	mux.HandleFunc("/api/greader.php", s.handleGReader)
+	mux.HandleFunc("/api/greader.php/", s.handleGReader)
 	mux.HandleFunc("/manifest.json", s.handleManifest)
 	mux.HandleFunc("/api/status", secure(s.handleStatus))
 	mux.HandleFunc("/api/folders", secure(s.handleFolderList))
