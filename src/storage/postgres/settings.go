@@ -23,35 +23,8 @@ func (s *PostgresStorage) GetSettings() model.Settings {
 			log.Print(err)
 			continue
 		}
-		unmarshal := func(dst any) {
-			if err := json.Unmarshal(val, dst); err != nil {
-				log.Printf("settings: invalid value for %q: %s", key, err)
-			}
-		}
-
-		switch key {
-		case "filter":
-			unmarshal(&result.Filter)
-		case "feed":
-			unmarshal(&result.Feed)
-		case "feed_list_width":
-			unmarshal(&result.FeedListWidth)
-		case "item_list_width":
-			unmarshal(&result.ItemListWidth)
-		case "sort_newest_first":
-			unmarshal(&result.SortNewestFirst)
-		case "theme_name":
-			unmarshal(&result.ThemeName)
-		case "theme_font":
-			unmarshal(&result.ThemeFont)
-		case "theme_size":
-			unmarshal(&result.ThemeSize)
-		case "refresh_rate":
-			unmarshal(&result.RefreshRate)
-		case "language":
-			unmarshal(&result.Language)
-		case "layout":
-			unmarshal(&result.Layout)
+		if err := result.Set(key, val); err != nil {
+			log.Printf("settings: invalid value for %q: %s", key, err)
 		}
 	}
 	return result

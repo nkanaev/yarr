@@ -203,6 +203,39 @@ func (s Settings) Map() map[string]any {
 	}
 }
 
+// Set decodes a stored JSON value into the field named by key.
+// Unknown keys are ignored.
+func (s *Settings) Set(key string, val []byte) error {
+	var dst any
+	switch key {
+	case "filter":
+		dst = &s.Filter
+	case "feed":
+		dst = &s.Feed
+	case "feed_list_width":
+		dst = &s.FeedListWidth
+	case "item_list_width":
+		dst = &s.ItemListWidth
+	case "sort_newest_first":
+		dst = &s.SortNewestFirst
+	case "theme_name":
+		dst = &s.ThemeName
+	case "theme_font":
+		dst = &s.ThemeFont
+	case "theme_size":
+		dst = &s.ThemeSize
+	case "refresh_rate":
+		dst = &s.RefreshRate
+	case "language":
+		dst = &s.Language
+	case "layout":
+		dst = &s.Layout
+	default:
+		return nil
+	}
+	return json.Unmarshal(val, dst)
+}
+
 func SettingsDefault() Settings {
 	return Settings{
 		Filter:          "",
