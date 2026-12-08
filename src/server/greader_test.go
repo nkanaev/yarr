@@ -252,6 +252,33 @@ func TestGReaderFreshRSSPath(t *testing.T) {
 	}
 }
 
+func TestGReaderFreshRSSRootPath(t *testing.T) {
+	g := newGRTest(t)
+	rec := g.do("POST", "/api/greader.php/accounts/ClientLogin",
+		url.Values{"Email": {"u"}, "Passwd": {"p"}}, false)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login through FreshRSS path: %d %q", rec.Code, rec.Body.String())
+	}
+
+	var auth string
+	for _, line := range strings.Split(rec.Body.String(), "\n") {
+		if value, ok := strings.CutPrefix(line, "Auth="); ok {
+			auth = value
+		}
+	}
+	if auth == "" {
+		t.Fatal("login through FreshRSS path did not return an auth token")
+	}
+
+	req := httptest.NewRequest("GET", "/api/greader.php/reader/api/0/token", nil)
+	req.Header.Set("Authorization", "GoogleLogin auth="+auth)
+	tokenRec := httptest.NewRecorder()
+	g.handler.ServeHTTP(tokenRec, req)
+	if tokenRec.Code != http.StatusOK || strings.TrimSpace(tokenRec.Body.String()) == "" {
+		t.Fatalf("token through FreshRSS path: %d %q", tokenRec.Code, tokenRec.Body.String())
+	}
+}
+
 func TestGReaderItemContentsNeedsNoToken(t *testing.T) {
 	g := newGRTest(t)
 	rec := g.do("POST", "/greader/reader/api/0/stream/items/contents", url.Values{"i": {"1"}}, true)

@@ -1,8 +1,8 @@
 package server
 
 // Google Reader compatible API (as implemented by FreshRSS/Miniflux), served
-// under /greader/. Clients append "/accounts/ClientLogin" and
-// "/reader/api/0/..." to the base URL configured by the user.
+// under /greader/ and /api/greader.php/. Clients append "/accounts/ClientLogin"
+// and "/reader/api/0/..." to the base URL configured by the user.
 //
 // yarr tracks a single status per item (unread, read or starred), whereas the
 // Google Reader protocol treats "read" and "starred" as independent flags.
@@ -91,6 +91,9 @@ func (s *Server) grValidPostToken(token string) bool {
 // "accounts/ClientLogin" or "reader/api/0/token".
 func grPath(urlPath string) string {
 	path := strings.TrimPrefix(urlPath, "/greader/")
+	if path == urlPath {
+		path = strings.TrimPrefix(urlPath, "/api/greader.php/")
+	}
 	return strings.TrimPrefix(path, "api/greader.php/")
 }
 
