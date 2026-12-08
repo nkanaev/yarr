@@ -66,11 +66,6 @@ func (s *PostgresStorage) GetFeedState(feedID int64) (*model.FeedState, error) {
 }
 
 func (s *PostgresStorage) UpdateFeedState(feedID int64, params model.UpdateFeedStateParams) (bool, error) {
-	lastError := params.LastError
-	if lastError != nil && *lastError == "" {
-		lastError = nil
-	}
-
 	_, err := s.db.Exec(`
 		insert into feed_states (
 			feed_id
