@@ -37,6 +37,14 @@ func TestSniff(t *testing.T) {
 			feedProbe{feedType: "json", callback: ParseJSON},
 		},
 		{
+			"\uFEFF" + `<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>`,
+			feedProbe{feedType: "rss", callback: ParseRSS},
+		},
+		{
+			"\xFE\xFF\x00" + `{}`,
+			feedProbe{feedType: "json", callback: ParseJSON},
+		},
+		{
 			`<!DOCTYPE html><html><head><title></title></head><body></body></html>`,
 			feedProbe{},
 		},

@@ -195,7 +195,7 @@ func TestListItems(t *testing.T) {
 
 		// filter by status
 
-		var starred model.ItemStatus = model.STARRED
+		starred := model.STARRED
 		have = getItemGuids(db.ListItems(model.ItemFilter{Status: &starred}, 10, false, false))
 		want = []string{"item113", "item212", "item013"}
 		if !reflect.DeepEqual(have, want) {
@@ -204,7 +204,7 @@ func TestListItems(t *testing.T) {
 			t.Fail()
 		}
 
-		var unread model.ItemStatus = model.UNREAD
+		unread := model.UNREAD
 		have = getItemGuids(db.ListItems(model.ItemFilter{Status: &unread}, 10, false, false))
 		want = []string{"item111", "item121", "item011"}
 		if !reflect.DeepEqual(have, want) {
@@ -282,7 +282,7 @@ func TestListItemsPaginated(t *testing.T) {
 }
 
 func TestMarkAllItemsRead(t *testing.T) {
-	var read model.ItemStatus = model.READ
+	read := model.READ
 	dbtest(t, func(t *testing.T, db storage.Storage) {
 		testItemsSetup(db)
 		db.MarkItemsRead(model.MarkFilter{})
@@ -300,7 +300,7 @@ func TestMarkAllItemsRead(t *testing.T) {
 }
 
 func TestMarkItemsReadByFolder(t *testing.T) {
-	var read model.ItemStatus = model.READ
+	read := model.READ
 	dbtest(t, func(t *testing.T, db storage.Storage) {
 		scope := testItemsSetup(db)
 		db.MarkItemsRead(model.MarkFilter{FolderID: &scope.folder1.Id})
@@ -318,7 +318,7 @@ func TestMarkItemsReadByFolder(t *testing.T) {
 }
 
 func TestMarkItemsReadByFeed(t *testing.T) {
-	var read model.ItemStatus = model.READ
+	read := model.READ
 	dbtest(t, func(t *testing.T, db storage.Storage) {
 		scope := testItemsSetup(db)
 		db.MarkItemsRead(model.MarkFilter{FeedID: &scope.feed11.Id})

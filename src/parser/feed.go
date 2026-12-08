@@ -26,7 +26,7 @@ type feedProbe struct {
 
 func sniff(lookup string) (out feedProbe) {
 	lookup = strings.TrimSpace(lookup)
-	lookup = strings.TrimLeft(lookup, "\x00\xEF\xBB\xBF\xFE\xFF")
+	lookup = strings.TrimLeft(lookup, "\x00\uFEFF\uFFFD")
 
 	if len(lookup) == 0 {
 		return

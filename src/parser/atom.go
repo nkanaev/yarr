@@ -44,9 +44,10 @@ type atomLink struct {
 type atomLinks []atomLink
 
 func (a *atomText) Text() string {
-	if a.Type == "html" {
+	switch a.Type {
+	case "html":
 		return htmlutil.ExtractText(a.Data)
-	} else if a.Type == "xhtml" {
+	case "xhtml":
 		return htmlutil.ExtractText(a.XML)
 	}
 	return a.Data
