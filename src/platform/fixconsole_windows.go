@@ -4,9 +4,10 @@ package platform
 
 import (
 	"fmt"
-	"golang.org/x/sys/windows"
 	"os"
 	"syscall"
+
+	"golang.org/x/sys/windows"
 )
 
 func AttachConsole() error {
@@ -27,7 +28,7 @@ func AttachConsole() error {
 	}
 }
 
-var oldStdin, oldStdout, oldStderr *os.File
+var oldStdin, oldStdout, oldStderr *os.File //nolint:unused
 
 // Windows console output is a mess.
 //
