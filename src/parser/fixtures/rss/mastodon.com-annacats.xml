@@ -1,0 +1,272 @@
+<!--
+Real RSS 2.0 feed produced by Mastodon for https://mastodon.social/@Annacats
+(https://mastodon.social/@Annacats.rss). It declares webfeeds and media
+namespaces, leaves item titles empty, and attaches images via media:content
+with a nested media:description plus a separate media:thumbnail pointing at a
+downscaled copy.
+
+@ feed.Title == "Anna Cats 🐱"
+@ feed.SiteURL == "https://mastodon.social/@Annacats"
+@ len(feed.Items) == 20
+@ feed.Items[0].Title == ""
+@ feed.Items[0].URL == "https://mastodon.social/@Annacats/117763867596208732"
+@ feed.Items[0].GUID == "https://mastodon.social/@Annacats/117763867596208732"
+@ feed.Items[0].Date.UTC() == time.Date(2026, 12, 10, 20, 20, 14, 0, time.UTC)
+@ len(feed.Items[0].MediaLinks) == 2
+@ feed.Items[0].MediaLinks[0].URL == "https://files.mastodon.social/media_attachments/files/117/763/866/593/094/428/original/c128e56e6269d677.png"
+@ feed.Items[0].MediaLinks[0].Type == "image"
+@ feed.Items[0].MediaLinks[0].Description == "Let’s help Lesha 🙏🏻"
+@ feed.Items[0].MediaLinks[1].URL == "https://files.mastodon.social/media_attachments/files/117/763/866/593/094/428/small/c128e56e6269d677.png"
+@ feed.Items[0].MediaLinks[1].Type == "thumb"
+-->
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:webfeeds="http://webfeeds.org/rss/1.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Anna Cats 🐱</title>
+    <description>Public posts from @Annacats@mastodon.social</description>
+    <link>https://mastodon.social/@Annacats</link>
+    <image>
+      <url>https://files.mastodon.social/accounts/avatars/114/562/601/491/399/951/original/7a5adfea01cac5c1.png</url>
+      <title>Anna Cats 🐱</title>
+      <link>https://mastodon.social/@Annacats</link>
+    </image>
+    <lastBuildDate>Thu, 10 Dec 2026 20:20:14 +0000</lastBuildDate>
+    <webfeeds:icon>https://files.mastodon.social/accounts/avatars/114/562/601/491/399/951/original/7a5adfea01cac5c1.png</webfeeds:icon>
+    <generator>Mastodon v5.0.1</generator>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117763867596208732</guid>
+      <link>https://mastodon.social/@Annacats/117763867596208732</link>
+      <pubDate>Thu, 10 Dec 2026 20:20:14 +0000</pubDate>
+      <description>&lt;p&gt;Call for help 🙏🏻🚨.&lt;br /&gt;Lesha is struggling every day. Eating has become extremely painful, and he has already lost weight. His fur has deteriorated, and he even walks with his body hunched over because of the pain.&lt;/p&gt;&lt;p&gt;We urgently need $300 for his surgery. There are no medical contraindications,so we can proceed as soon as the money is raised.&lt;br /&gt;Please help us give Lesha relief from this pain. He cannot wait much longer. Kindly give at:&lt;/p&gt;&lt;p&gt;&lt;a href="https://www.paypal.me/joinmetoday251" target="_blank" rel="nofollow noopener" translate="no"&gt;&lt;span class="invisible"&gt;https://www.&lt;/span&gt;&lt;span class=""&gt;paypal.me/joinmetoday251&lt;/span&gt;&lt;span class="invisible"&gt;&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/mutualaid" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;mutualaid&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/donate" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;donate&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/763/866/593/094/428/original/c128e56e6269d677.png" type="image/png" fileSize="3415989" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:description type="plain">Let’s help Lesha 🙏🏻</media:description>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/763/866/593/094/428/small/c128e56e6269d677.png"/>
+      </media:content>
+      <category>CatsOfMastodon</category>
+      <category>Cats</category>
+      <category>mutualaid</category>
+      <category>donate</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117763853599524533</guid>
+      <link>https://mastodon.social/@Annacats/117763853599524533</link>
+      <pubDate>Thu, 10 Dec 2026 20:16:41 +0000</pubDate>
+      <description>&lt;p&gt;Lesha’s story .&lt;br /&gt;After visiting the vet we discovered that Lesha has severe stomatitis. His entire mouth is inflamed and bleeding and his body is rejecting his teeth. Almost all of them need to be removed.&lt;br /&gt;Right now, Lesha can only manage liquid food. Even eating dry food causes him unbearable pain. He desperately needs surgery to stop this suffering and give him a chance to live comfortably again.&lt;br /&gt;Unfortunately, our financial situation is extremely difficult we call for help 🙏🏻.&lt;br /&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <category>CatsOfMastodon</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117761806601045135</guid>
+      <link>https://mastodon.social/@Annacats/117761806601045135</link>
+      <pubDate>Thu, 10 Dec 2026 11:36:06 +0000</pubDate>
+      <description>&lt;p&gt;Sometimes, a smile can hide a thousand silent struggles. 💔 Lesha may look okay at first glance but behind what you see is a story that will touch your heart. There is so much more to her situation than meets the eye. Please don’t be fooled by appearances. Give us a moment to tell her story.&lt;br /&gt;Her pain deserves to be heard. Her story deserves to be told. Stay tuned for our next post.&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/sad" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;sad&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/761/803/152/306/020/original/53b4c1e7f4766119.png" type="image/png" fileSize="1865768" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/761/803/152/306/020/small/53b4c1e7f4766119.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+      <category>sad</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117761613279565625</guid>
+      <link>https://mastodon.social/@Annacats/117761613279565625</link>
+      <pubDate>Thu, 10 Dec 2026 10:46:56 +0000</pubDate>
+      <description>&lt;p&gt;😊🎄.&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/761/611/088/094/893/original/0c43a5ba842c4f5d.png" type="image/png" fileSize="210642" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/761/611/088/094/893/small/0c43a5ba842c4f5d.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117758230000113218</guid>
+      <link>https://mastodon.social/@Annacats/117758230000113218</link>
+      <pubDate>Wed, 09 Dec 2026 20:26:31 +0000</pubDate>
+      <description>&lt;p&gt;Amen 🙏🏻 ❤️.&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/animals" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;animals&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/758/228/459/872/465/original/e8a4568ceb727c2f.png" type="image/png" fileSize="176158" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/758/228/459/872/465/small/e8a4568ceb727c2f.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>animals</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117758213805496671</guid>
+      <link>https://mastodon.social/@Annacats/117758213805496671</link>
+      <pubDate>Wed, 09 Dec 2026 20:22:24 +0000</pubDate>
+      <description>&lt;p&gt;What is the biggest lesson cats teach us?&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cat" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cat&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;radio disabled="disabled"&gt;Patience&lt;/radio&gt;&lt;br&gt;&lt;radio disabled="disabled"&gt;Unconditional love ❤️&lt;/radio&gt;&lt;br&gt;&lt;radio disabled="disabled"&gt;Living in the moment&lt;/radio&gt;&lt;br&gt;&lt;radio disabled="disabled"&gt;Setting boundaries 😹&lt;/radio&gt;&lt;/p&gt;</description>
+      <category>Cat</category>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117758203887791236</guid>
+      <link>https://mastodon.social/@Annacats/117758203887791236</link>
+      <pubDate>Wed, 09 Dec 2026 20:19:53 +0000</pubDate>
+      <description>&lt;p&gt;What is your cat&amp;#39;s favourite way of getting attention?&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;radio disabled="disabled"&gt;Loud meowing&lt;/radio&gt;&lt;br&gt;&lt;radio disabled="disabled"&gt;Following me everywhere&lt;/radio&gt;&lt;br&gt;&lt;radio disabled="disabled"&gt;Knocking things over&lt;/radio&gt;&lt;br&gt;&lt;radio disabled="disabled"&gt;Sitting on  me&lt;/radio&gt;&lt;/p&gt;</description>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117756823015353821</guid>
+      <link>https://mastodon.social/@Annacats/117756823015353821</link>
+      <pubDate>Wed, 09 Dec 2026 14:28:43 +0000</pubDate>
+      <description>&lt;p&gt;Anyone else who does this ?&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/fun" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;fun&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/funny" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;funny&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/756/820/978/505/926/original/281b51689e8ff1f4.png" type="image/png" fileSize="445320" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/756/820/978/505/926/small/281b51689e8ff1f4.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+      <category>fun</category>
+      <category>funny</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117756810352550707</guid>
+      <link>https://mastodon.social/@Annacats/117756810352550707</link>
+      <pubDate>Wed, 09 Dec 2026 14:25:29 +0000</pubDate>
+      <description>&lt;p&gt;SHOUTOUT TO ALL THE PETS AROUND THE WORLD WHO ARE LITERALLY KEEPING MILLIONS OF PEOPLE SANE.😊&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/756/801/243/350/002/original/4a3e45a34c1be959.png" type="image/png" fileSize="1654881" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:description type="plain">A beautiful brown tabby relaxing comfortably, with striking green eyes, delicate whiskers and the sweetest little face. </media:description>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/756/801/243/350/002/small/4a3e45a34c1be959.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117754865424278338</guid>
+      <link>https://mastodon.social/@Annacats/117754865424278338</link>
+      <pubDate>Wed, 09 Dec 2026 06:10:52 +0000</pubDate>
+      <description>&lt;p&gt;Barsik is still fighting, but his treatment is far from over. We have received some generous help and we’re deeply thankful to everyone who has reached out and contributed. However, more support is still urgently needed to cover his ongoing medical care. Please don’t forget him. Every little contribution makes a difference.&lt;br /&gt;Kindly give at : &lt;a href="https://www.paypal.me/joinmetoday251" target="_blank" rel="nofollow noopener" translate="no"&gt;&lt;span class="invisible"&gt;https://www.&lt;/span&gt;&lt;span class=""&gt;paypal.me/joinmetoday251&lt;/span&gt;&lt;span class="invisible"&gt;&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://mastodon.social/tags/help" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;help&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/mutualaid" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;mutualaid&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/754/860/793/234/501/original/02c99d73b110f3a9.png" type="image/png" fileSize="3309339" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/754/860/793/234/501/small/02c99d73b110f3a9.png"/>
+      </media:content>
+      <category>help</category>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+      <category>mutualaid</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117744472249501357</guid>
+      <link>https://mastodon.social/@Annacats/117744472249501357</link>
+      <pubDate>Mon, 07 Dec 2026 10:07:45 +0000</pubDate>
+      <description>&lt;p&gt;Life is better when you&amp;#39;re this cosy! 🐾❤️&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/744/467/792/572/084/original/2aee5dd1876c949d.png" type="image/png" fileSize="1832107" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:description type="plain">A sweet little tabby cat relaxing in a cosy hammock, peeking out with one beautiful golden eye while showing off its adorable pink paw pads.</media:description>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/744/467/792/572/084/small/2aee5dd1876c949d.png"/>
+      </media:content>
+      <category>Cats</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117741550404561971</guid>
+      <link>https://mastodon.social/@Annacats/117741550404561971</link>
+      <pubDate>Sun, 06 Dec 2026 21:44:41 +0000</pubDate>
+      <description>&lt;p&gt;Updates on Barsik 🚨.&lt;br /&gt;We have received some help for Barsik and we’re truly grateful to everyone who has contributed and shown kindness. ❤️ However, he still needs continued treatment and support. Every little donation brings us closer to giving him a second chance. Thank you for standing with him. &lt;br /&gt;Kindly give at;&lt;br /&gt;&lt;a href="https://www.paypal.me/joinmetoday251" target="_blank" rel="nofollow noopener" translate="no"&gt;&lt;span class="invisible"&gt;https://www.&lt;/span&gt;&lt;span class=""&gt;paypal.me/joinmetoday251&lt;/span&gt;&lt;span class="invisible"&gt;&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/help" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;help&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/mutualaid" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;mutualaid&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/support" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;support&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/741/547/673/106/374/original/be5acaf02829c928.png" type="image/png" fileSize="3678119" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:description type="plain">Help us save Barsik to cover the medical bills </media:description>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/741/547/673/106/374/small/be5acaf02829c928.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+      <category>help</category>
+      <category>mutualaid</category>
+      <category>support</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117739530148180369</guid>
+      <link>https://mastodon.social/@Annacats/117739530148180369</link>
+      <pubDate>Sun, 06 Dec 2026 13:10:54 +0000</pubDate>
+      <description>&lt;p&gt;His journey is far from over and he urgently needs continued treatment and financial support. I promised to help make his rescue possible and I’m asking you to please stand with Barsik and help give him a chance at life. &lt;br /&gt;Kindly gave at: &lt;a href="https://www.paypal.me/joinmetoday251" target="_blank" rel="nofollow noopener" translate="no"&gt;&lt;span class="invisible"&gt;https://www.&lt;/span&gt;&lt;span class=""&gt;paypal.me/joinmetoday251&lt;/span&gt;&lt;span class="invisible"&gt;&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/Caturday" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Caturday&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/mutualaid" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;mutualaid&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/help" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;help&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/Cat" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cat&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/739/521/623/568/658/original/7d2de8b27a06477a.png" type="image/png" fileSize="2737322" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:description type="plain">Kindly help Barsik</media:description>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/739/521/623/568/658/small/7d2de8b27a06477a.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>Caturday</category>
+      <category>CatsOfMastodon</category>
+      <category>mutualaid</category>
+      <category>help</category>
+      <category>Cat</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117739516316221636</guid>
+      <link>https://mastodon.social/@Annacats/117739516316221636</link>
+      <pubDate>Sun, 06 Dec 2026 13:07:23 +0000</pubDate>
+      <description>&lt;p&gt;Continuation……&lt;br /&gt;At first, Marquis spent a few days in the hospital but he was incorrectly diagnosed there. He was urgently transferred to another place there they did an X-ray,  squeezed the urine which was a lot of it, it was not leaking and stagnating, they put a urethral catheter.&lt;br /&gt;As a result, he has several broken vertebrae in his tail and kidney stones, resulting in inflammation of the urinary tract and urine leaking. The tail is just hanging with the stick.&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/help" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;help&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/Caturday" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Caturday&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <category>Cats</category>
+      <category>help</category>
+      <category>Caturday</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117739453010859517</guid>
+      <link>https://mastodon.social/@Annacats/117739453010859517</link>
+      <pubDate>Sun, 06 Dec 2026 12:51:17 +0000</pubDate>
+      <description>&lt;p&gt;The kitty was doomed to a certain death.&lt;/p&gt;&lt;p&gt;His tail is broken in several places, he can hardly pee, urine runs on its own and there is a lot of inflammation&lt;br /&gt;Hit by a car or mocked, unknown. Local volunteers couldn&amp;#39;t help him, so they turned to Rais for help. This elderly woman is trying her hardest to help homeless cats, people are so rude that they bring animals to her door.&lt;br /&gt;The cat was named Marquis his life rapidly faded before his eyes.&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/739/445/823/777/588/original/256e20b49ebf2350.mp4" type="video/mp4" fileSize="3072887" medium="image">
+        <media:rating scheme="urn:simple">adult</media:rating>
+        <media:description type="plain">Follow for more in the next post.</media:description>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/739/445/823/777/588/small/256e20b49ebf2350.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117738934079249721</guid>
+      <link>https://mastodon.social/@Annacats/117738934079249721</link>
+      <pubDate>Sun, 06 Dec 2026 10:39:19 +0000</pubDate>
+      <description>&lt;p&gt;A heartfelt thank you to everyone who took the time to wish me a happy birthday. ❤️ Your kind words, love and thoughtful messages made my day extra special. I truly appreciate every one of you. Sending lots of love and hugs! 🫂&lt;br /&gt;&lt;a href="https://mastodon.social/tags/birthday" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;birthday&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/thankyou" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;thankyou&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <category>birthday</category>
+      <category>thankyou</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117731973353981765</guid>
+      <link>https://mastodon.social/@Annacats/117731973353981765</link>
+      <pubDate>Sat, 05 Dec 2026 05:09:07 +0000</pubDate>
+      <description>&lt;p&gt;As I celebrate another year of life, I couldn’t imagine celebrating without my little family. My cats are part of every chapter of my life, every joy, every challenge and every blessing. They make my world complete and of course, birthdays mean sharing the love with them too!&lt;/p&gt;&lt;p&gt;Another year older, another year of loving, rescuing and caring for these beautiful souls. My greatest birthday gift is having them by my side. 🎉&lt;br /&gt;Happy birthday to me ❤️.&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/birthday" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;birthday&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/731/972/791/870/950/original/fa4b1d97b2053880.png" type="image/png" fileSize="3697143" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:description type="plain">🥰</media:description>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/731/972/791/870/950/small/fa4b1d97b2053880.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>birthday</category>
+      <category>CatsOfMastodon</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117723941550559989</guid>
+      <link>https://mastodon.social/@Annacats/117723941550559989</link>
+      <pubDate>Thu, 03 Dec 2026 19:06:31 +0000</pubDate>
+      <description>&lt;p&gt;Proxima is our little star who just needs a little time to truly shine! 🌟&lt;/p&gt;&lt;p&gt;A tiny kitten suddenly appeared in a yard where she was in danger. The volunteers firmly decided we must save this little one at all costs and find her a loving family. But Proxima didn&amp;#39;t immediately trust their good intentions and tried her best to run away. Catching this quick little one was not easy! 😅&lt;/p&gt;&lt;p&gt;Who is your star ⭐️?&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/CatsOfMastodon" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;CatsOfMastodon&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <media:content url="https://files.mastodon.social/media_attachments/files/117/723/924/046/508/470/original/7f003e61104cea49.png" type="image/png" fileSize="1065024" medium="image">
+        <media:rating scheme="urn:simple">nonadult</media:rating>
+        <media:description type="plain">Proxima the little star ⭐️ </media:description>
+        <media:thumbnail url="https://files.mastodon.social/media_attachments/files/117/723/924/046/508/470/small/7f003e61104cea49.png"/>
+      </media:content>
+      <category>Cats</category>
+      <category>CatsOfMastodon</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117707740813814326</guid>
+      <link>https://mastodon.social/@Annacats/117707740813814326</link>
+      <pubDate>Mon, 30 Nov 2026 22:26:28 +0000</pubDate>
+      <description>&lt;p&gt;🌸 Happy New Month, everyone! ❤️&lt;br /&gt;Welcome to December! May this month bring new hope, beautiful surprises, good health, answered prayers and countless reasons to smile.&lt;br /&gt;Sending hugs, love and purrs from all of us at Anna Cats! 🐾💕&lt;br /&gt;&lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <category>Cats</category>
+    </item>
+    <item>
+      <guid isPermaLink="true">https://mastodon.social/@Annacats/117707673427280194</guid>
+      <link>https://mastodon.social/@Annacats/117707673427280194</link>
+      <pubDate>Mon, 30 Nov 2026 22:09:19 +0000</pubDate>
+      <description>&lt;p&gt;Hello Family ❤️&lt;br /&gt;It’s the first of the month, a new beginning, but honestly, things are feeling a little sideways right now. Losing Alf has been incredibly painful and my heart is struggling to process it all.&lt;br /&gt;It’s also my birthday month and I’m trying to hold on to hope that things will get better and that the rest of the month will bring some happiness.&lt;/p&gt;&lt;p&gt;Please send a little love, encouragement and emotional support my way. Some days are simply harder than others. &lt;br /&gt;&lt;a href="https://mastodon.social/tags/december" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;december&lt;/span&gt;&lt;/a&gt;  &lt;a href="https://mastodon.social/tags/love" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;love&lt;/span&gt;&lt;/a&gt; &lt;a href="https://mastodon.social/tags/Cats" class="mention hashtag" rel="tag"&gt;#&lt;span&gt;Cats&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;</description>
+      <category>december</category>
+      <category>love</category>
+      <category>Cats</category>
+    </item>
+  </channel>
+</rss>

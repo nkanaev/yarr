@@ -4,7 +4,8 @@ proxy). The root element is preceded by an xml-stylesheet processing
 instruction and a long run of whitespace, the feed declares feedpress and
 media namespaces, and entries carry media:content/media:thumbnail elements
 plus CDATA titles and content. Both media elements point at the same image, so
-the duplicate link must be dropped.
+the duplicate link must be dropped; the surviving thumbnail link keeps the
+thumbnail type.
 
 @ feed.Title == "BrettTerpstra.com - The Mad Science of Brett Terpstra"
 @ feed.SiteURL == "https://brettterpstra.com"
@@ -15,7 +16,7 @@ the duplicate link must be dropped.
 @ feed.Items[0].Date.UTC() == time.Date(2026, 12, 10, 18, 0, 0, 0, time.UTC)
 @ len(feed.Items[0].MediaLinks) == 1
 @ feed.Items[0].MediaLinks[0].URL == "https://cdn3.brettterpstra.com/uploads/2017/03/web-exc-map.7546.jpg"
-@ feed.Items[0].MediaLinks[0].Type == "image"
+@ feed.Items[0].MediaLinks[0].Type == "thumb"
 @ feed.Items[0].MediaLinks[0].Description == ""
 -->
 <?xml version="1.0" encoding="UTF-8"?>

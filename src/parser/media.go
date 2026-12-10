@@ -49,13 +49,13 @@ func (m *media) firstMediaDescription() string {
 func (m *media) mediaLinks() []MediaLink {
 	links := make([]MediaLink, 0)
 	for _, thumbnail := range m.MediaThumbnails {
-		links = append(links, MediaLink{URL: thumbnail.URL, Type: "image"})
+		links = append(links, MediaLink{URL: thumbnail.URL, Type: "thumb"})
 	}
 	for _, group := range m.MediaGroups {
 		for _, thumbnail := range group.MediaThumbnails {
 			links = append(links, MediaLink{
 				URL:  thumbnail.URL,
-				Type: "image",
+				Type: "thumb",
 			})
 		}
 		for _, content := range group.MediaContent {
@@ -91,7 +91,7 @@ func (m mediaContent) mediaLinks() []MediaLink {
 			if len(m.MediaThumbnails) > 0 {
 				links = append(links, MediaLink{
 					URL:  m.MediaThumbnails[0].URL,
-					Type: "image",
+					Type: "thumb",
 				})
 			}
 		}
@@ -99,7 +99,7 @@ func (m mediaContent) mediaLinks() []MediaLink {
 	for _, thumbnail := range m.MediaThumbnails {
 		links = append(links, MediaLink{
 			URL:  thumbnail.URL,
-			Type: "image",
+			Type: "thumb",
 		})
 	}
 	return links

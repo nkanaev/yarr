@@ -8,7 +8,7 @@ https://static.frequency.com/studio/frequency/frequency-mrss-sample.xml
 
 @ len(feed.Items[0].MediaLinks) == 2
 @ feed.Items[0].MediaLinks[0].URL == "http://www.foo.com/keyframe.jpg"
-@ feed.Items[0].MediaLinks[0].Type == "image"
+@ feed.Items[0].MediaLinks[0].Type == "thumb"
 @ feed.Items[0].MediaLinks[1].URL == "http://www.foo.com/movie.mp4"
 @ feed.Items[0].MediaLinks[1].Type == "video"
 @ len(feed.Items[1].MediaLinks) == 2
