@@ -1,8 +1,10 @@
 export type ItemStatus = "unread" | "read" | "starred";
 
+export type MediaLinkType = "image" | "audio" | "video" | "thumb";
+
 export interface MediaLink {
   url: string;
-  type: string;
+  type: MediaLinkType;
   description?: string;
 }
 

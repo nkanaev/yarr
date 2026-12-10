@@ -99,7 +99,9 @@ export default function ColumnItemView({
   const themeSize = settings.values.theme_size.value;
   const language = settings.values.language.value;
 
-  const contentImages = (item.media_links || []).filter(l => l.type === "image");
+  const contentImages = (item.media_links || []).filter(
+    l => l.type === "image" || l.type === "thumb",
+  );
   const contentAudios = (item.media_links || []).filter(l => l.type === "audio");
   const contentVideos = (item.media_links || []).filter(l => l.type === "video");
   const htmlContent = readabilityContent.value || item.content || "";
