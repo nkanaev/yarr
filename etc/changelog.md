@@ -1,12 +1,14 @@
 # upcoming
 
-- (etc) docker image sets defaults via `YARR_ADDR`/`YARR_DB` instead of `CMD`, so options can be passed without repeating them
-- (fix) redact the PostgreSQL password from the startup log
 - (fix) parsing attachments in JSON feeds
 - (fix) filename extension for Windows CLI builds (thanks to @lux-liang and @junakavora)
 - (fix) article fallback fonts for CJK serif/monospace (thanks to @gengyue2468)
 - (fix) Fever API authentication with multipart/form-data clients such as Newsflash (thanks to @dbodyas)
 - (fix) XSS injection in content sanitizer (thanks to Matthew Hogg for discovery)
+- (fix) stretched images in article content (thanks to @z76k for the report)
+- (fix) duplicate image attachments showing in article content (thanks to @z76k for the report))
+- (fix) redact the PostgreSQL password from the startup log (thanks to @martint17r)
+- (etc) docker image sets defaults via `YARR_ADDR`/`YARR_DB` instead of `CMD`, so options can be passed without repeating them (thanks to @martint17r)
 
 # v2.9 (2026-09-07)
 
