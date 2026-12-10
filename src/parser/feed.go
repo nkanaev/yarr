@@ -155,11 +155,14 @@ func (feed *Feed) cleanup() {
 		feed.Items[i].Content = strings.TrimSpace(item.Content)
 
 		if len(feed.Items[i].MediaLinks) > 0 {
-			mediaLinks := make([]MediaLink, 0)
+			seen := make(map[string]bool, len(item.MediaLinks))
+			mediaLinks := make([]MediaLink, 0, len(item.MediaLinks))
 			for _, link := range item.MediaLinks {
-				if !strings.Contains(item.Content, link.URL) {
-					mediaLinks = append(mediaLinks, link)
+				if strings.Contains(item.Content, link.URL) || seen[link.URL] {
+					continue
 				}
+				seen[link.URL] = true
+				mediaLinks = append(mediaLinks, link)
 			}
 			feed.Items[i].MediaLinks = mediaLinks
 		}
