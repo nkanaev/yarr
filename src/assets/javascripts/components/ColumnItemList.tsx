@@ -97,15 +97,14 @@ function RowExpandable({
             name={item.status === "starred" ? "star-full" : "circle-full"}
             className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
           />
-          <div className="d-flex align-items-center flex-fill overflow-hidden">
-            <small className="text-truncate">{feedTitle}</small>
-            <small className="flex-shrink-0 mx-1 opacity-50">·</small>
-            <small className="flex-shrink-0 fst-italic">
-              <RelativeTime val={item.date} locale={language} />
-            </small>
-          </div>
+          <small>
+            <RelativeTime val={item.date} locale={language} />
+          </small>
         </div>
-        <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
+        <div className="text-break line-clamp-3">
+          {item.title || t("untitled")}{" "}
+          <small className="fst-italic opacity-50 text-nowrap">{`(${feedTitle})`}</small>
+        </div>
       </div>
       {selected.value === item.id && (
         <div className="c-listbody">
