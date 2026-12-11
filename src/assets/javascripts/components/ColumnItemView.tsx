@@ -16,6 +16,7 @@ export interface ColumnItemViewHandle {
 }
 
 export const isFullscreen = signal(false);
+export const feedReadability = {} as Record<number, boolean>;
 
 interface ColumnItemProps {
   itemList: AppItemList;
@@ -33,11 +34,13 @@ export default function ColumnItemView({
   show,
 }: ColumnItemProps) {
   const { t } = useI18n();
-  const readabilityContent = useSignal("");
-  const loadingReadability = useSignal(false);
-  const contentRef = useRef<HTMLDivElement>(null);
 
   const item = itemList.item.details.value;
+
+  const readabilityContent = useSignal("");
+  const loadingReadability = useSignal(false);
+  const readabilityEnabled = useSignal(feedReadability[item?.feed_id || 0]);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   // latest article id, used to drop stale readability responses
   const itemIdRef = useRef<number | null>(null);
@@ -137,10 +140,7 @@ export default function ColumnItemView({
         aria-label={t("read_here")}
         aria-pressed={!!readabilityContent.value}
         onClick={toggleReadability}>
-        <Icon
-          className={classNames({ "is-loading": loadingReadability.value })}
-          name="book-open"
-        />
+        <Icon className={classNames({ "is-loading": loadingReadability.value })} name="book-open" />
       </button>
       <button
         type="button"
@@ -263,9 +263,12 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("read_here")}
-            aria-pressed={!!readabilityContent.value}
-            onClick={toggleReadability}>
-            <Icon className={classNames({ "is-loading": loadingReadability.value })} name="book-open" />
+            aria-pressed={!!readabilityEnabled.value}
+            onClick={() => readabilityEnabled.value = !readabilityEnabled.value}>
+            <Icon
+              className={classNames({ "is-loading": loadingReadability.value })}
+              name="book-open"
+            />
           </button>
         </Tooltip>
 
