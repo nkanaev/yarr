@@ -39,7 +39,7 @@ export default function ColumnItemView({
 
   const readabilityContent = useSignal("");
   const loadingReadability = useSignal(false);
-  const readabilityEnabled = useSignal(feedReadability[item?.feed_id || 0]);
+  const readabilityEnabled = useSignal(!!feedReadability[item?.feed_id || 0]);
   const contentRef = useRef<HTMLDivElement>(null);
 
   // latest article id, used to drop stale readability responses
@@ -50,6 +50,11 @@ export default function ColumnItemView({
   useEffect(() => {
     if (!item) isFullscreen.value = false;
   }, [item]);
+
+  // restore the per-feed readability preference when the feed changes
+  useEffect(() => {
+    readabilityEnabled.value = !!feedReadability[item?.feed_id || 0];
+  }, [item?.feed_id]);
 
   // clear readability when the article changes; same id keeps content on star toggle
   useEffect(() => {
@@ -62,19 +67,30 @@ export default function ColumnItemView({
     if (contentRef.current) contentRef.current.scrollTop = 0;
   }, [item?.id]);
 
-  const toggleReadability = useCallback(async () => {
-    if (readabilityContent.value) {
-      readabilityContent.value = "";
-      return;
-    }
-    if (!item?.link) return;
+  const loadReadability = useCallback(async () => {
+    if (!item?.link || loadingReadability.value) return;
     const targetId = item.id;
     loadingReadability.value = true;
     const [err, data] = await to(api.crawl(item.link));
     if (itemIdRef.current !== targetId) return;
     loadingReadability.value = false;
-    if (err) showToast({ title: "fail_readability", description: err }, { level: "fail" });
-    else readabilityContent.value = data?.content || "";
+    if (!readabilityEnabled.value) return;
+    if (err) {
+      readabilityEnabled.value = false;
+      showToast({ title: "fail_readability", description: err }, { level: "fail" });
+    } else readabilityContent.value = data?.content || "";
+  }, [item]);
+
+  // fetch readability content whenever it is enabled for the current article
+  useEffect(() => {
+    if (readabilityEnabled.value && !readabilityContent.value) void loadReadability();
+  }, [readabilityEnabled.value, item?.id, loadReadability]);
+
+  const toggleReadability = useCallback(() => {
+    if (!item) return;
+    readabilityEnabled.value = !readabilityEnabled.value;
+    feedReadability[item.feed_id] = readabilityEnabled.value;
+    if (!readabilityEnabled.value) readabilityContent.value = "";
   }, [item]);
 
   useEffect(() => {
@@ -138,7 +154,7 @@ export default function ColumnItemView({
         type="button"
         className="c-button-pill"
         aria-label={t("read_here")}
-        aria-pressed={!!readabilityContent.value}
+        aria-pressed={readabilityEnabled.value}
         onClick={toggleReadability}>
         <Icon className={classNames({ "is-loading": loadingReadability.value })} name="book-open" />
       </button>
@@ -263,8 +279,8 @@ export default function ColumnItemView({
             type="button"
             className="c-button-pill"
             aria-label={t("read_here")}
-            aria-pressed={!!readabilityEnabled.value}
-            onClick={() => readabilityEnabled.value = !readabilityEnabled.value}>
+            aria-pressed={readabilityEnabled.value}
+            onClick={toggleReadability}>
             <Icon
               className={classNames({ "is-loading": loadingReadability.value })}
               name="book-open"
@@ -350,7 +366,7 @@ export default function ColumnItemView({
               <time>{dateTimeString(new Date(item.date), language)}</time>
             </div>
             <hr />
-            {!readabilityContent.value && (
+            {!(readabilityEnabled.value && readabilityContent.value) && (
               <div>
                 {contentImages.length > 0 && (
                   <div>
