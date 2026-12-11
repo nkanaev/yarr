@@ -179,14 +179,22 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     if (isTwoColumn) {
       // Expanded item shows its body below the row, so pin the row to the top.
       const padding = parseFloat(getComputedStyle(scroll).paddingTop) || 0;
-      const scrollRect = scroll.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-      const offset = targetRect.top - scrollRect.top - scroll.clientTop + scroll.scrollTop;
-      scroll.scrollTo({ top: offset - padding, behavior: "instant" });
+      const pin = () => {
+        const scrollRect = scroll.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const offset = targetRect.top - scrollRect.top - scroll.clientTop + scroll.scrollTop;
+        scroll.scrollTo({ top: Math.max(0, Math.round(offset - padding)), behavior: "auto" });
+      };
+      pin();
+      // The expanded body can land a frame later (details load in a child
+      // component), so pin again once its height is in the layout.
+      requestAnimationFrame(pin);
     } else {
       scrollto(target, scroll);
     }
-  }, [itemList.selectedId.value, isTwoColumn]);
+    // Details load asynchronously, so run again once the expanded body has
+    // its real height; otherwise a row near the end cannot be pinned to top.
+  }, [itemList.selectedId.value, itemList.item.details.value?.id, isTwoColumn]);
 
   // Reset scroll when the item query changes
   useEffect(() => {
