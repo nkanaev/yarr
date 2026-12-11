@@ -106,11 +106,76 @@ export default function ColumnItemView({
   const contentVideos = (item.media_links || []).filter(l => l.type === "video");
   const htmlContent = readabilityContent.value || item.content || "";
 
+  const navbar = (
+    <div
+      className={classNames("c-item-navbar", {
+        "mt-5": show !== "inline",
+        "is-inline": show === "inline",
+      })}
+      role="toolbar"
+      aria-label={t("kb_next_prev_article")}>
+      <button
+        type="button"
+        className="c-button-pill"
+        aria-label={t("previous_article")}
+        onClick={() => itemList.navigate(-1)}
+        disabled={!itemList.canPrev.value}>
+        <Icon name="chevron-left" />
+      </button>
+      <button
+        type="button"
+        className="c-button-pill"
+        aria-label={t("next_article")}
+        onClick={() => itemList.navigate(1)}
+        disabled={!itemList.canNext.value}>
+        <Icon name="chevron-right" />
+      </button>
+      <div className="border-start my-2" role="separator" />
+      <button
+        type="button"
+        className="c-button-pill"
+        aria-label={t("read_here")}
+        aria-pressed={!!readabilityContent.value}
+        onClick={toggleReadability}>
+        <Icon
+          className={classNames({ "is-loading": loadingReadability.value })}
+          name="book-open"
+        />
+      </button>
+      <button
+        type="button"
+        className="c-button-pill"
+        aria-label={t("mark_starred")}
+        aria-pressed={item.status === "starred"}
+        onClick={() => itemList.item.toggle(item, "starred")}>
+        <Icon name={item.status === "starred" ? "star-full" : "star"} />
+      </button>
+      <a
+        className="c-button-pill"
+        href={item.link}
+        rel="noopener noreferrer"
+        target="_blank"
+        referrerPolicy="no-referrer"
+        aria-label={t("open_link")}>
+        <Icon name="external-link" />
+      </a>
+      <div className="border-start my-2" role="separator" />
+      <button
+        type="button"
+        className="c-button-pill"
+        aria-label={t("close_article")}
+        onClick={() => (itemList.selectedId.value = null)}>
+        <Icon name="x" />
+      </button>
+    </div>
+  );
+
   return (
     <div
       id="col-item"
       className={classNames("d-flex flex-column w-100", {
         "vh-100": show !== "inline",
+        "is-inline": show === "inline",
         "is-fullscreen": isFullscreen.value,
       })}
       style={{ minWidth: 0 }}>
@@ -258,111 +323,56 @@ export default function ColumnItemView({
         </Tooltip>
       </div>
 
-      <div
-        ref={contentRef}
-        className={classNames("content px-4 pt-3 pb-5 overflow-auto", {
-          "font-sans-serif": themeFont === "",
-          "font-serif": themeFont === "serif",
-          "font-monospace": themeFont === "monospace",
-        })}
-        style={{ fontSize: `${themeSize}rem` }}>
-        <div className="content-wrapper">
-          <h1>
-            <b>{item.title || t("untitled")}</b>
-          </h1>
-          <div className="opacity-50">
-            <div>
-              <span
-                className="cursor-pointer"
-                onClick={() => feedId && settings.update({ feed: `feed:${feedId}` })}>
-                {feedTitle}
-              </span>
+      <div className="content-body">
+        <div
+          ref={contentRef}
+          className={classNames("content px-4 pt-3 pb-5 overflow-auto", {
+            "font-sans-serif": themeFont === "",
+            "font-serif": themeFont === "serif",
+            "font-monospace": themeFont === "monospace",
+          })}
+          style={{ fontSize: `${themeSize}rem` }}>
+          <div className="content-wrapper">
+            <h1>
+              <b>{item.title || t("untitled")}</b>
+            </h1>
+            <div className="opacity-50">
+              <div>
+                <span
+                  className="cursor-pointer"
+                  onClick={() => feedId && settings.update({ feed: `feed:${feedId}` })}>
+                  {feedTitle}
+                </span>
+              </div>
+              <time>{dateTimeString(new Date(item.date), language)}</time>
             </div>
-            <time>{dateTimeString(new Date(item.date), language)}</time>
+            <hr />
+            {!readabilityContent.value && (
+              <div>
+                {contentImages.length > 0 && (
+                  <div>
+                    {contentImages.map((media, idx) => (
+                      <figure key={idx}>
+                        <img src={media.url} loading="lazy" />
+                        {media.description && <figcaption>{media.description}</figcaption>}
+                      </figure>
+                    ))}
+                  </div>
+                )}
+                {contentAudios.map((media, idx) => (
+                  <audio key={idx} className="w-100" controls src={media.url} />
+                ))}
+                {contentVideos.map((media, idx) => (
+                  <video key={idx} className="w-100" controls src={media.url} />
+                ))}
+              </div>
+            )}
+            <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
           </div>
-          <hr />
-          {!readabilityContent.value && (
-            <div>
-              {contentImages.length > 0 && (
-                <div>
-                  {contentImages.map((media, idx) => (
-                    <figure key={idx}>
-                      <img src={media.url} loading="lazy" />
-                      {media.description && <figcaption>{media.description}</figcaption>}
-                    </figure>
-                  ))}
-                </div>
-              )}
-              {contentAudios.map((media, idx) => (
-                <audio key={idx} className="w-100" controls src={media.url} />
-              ))}
-              {contentVideos.map((media, idx) => (
-                <video key={idx} className="w-100" controls src={media.url} />
-              ))}
-            </div>
-          )}
-          <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
         </div>
+        {show === "inline" && navbar}
       </div>
-
-      <div
-        className={classNames("c-item-navbar mt-5", { "is-inline": show === "inline" })}
-        role="toolbar"
-        aria-label={t("kb_next_prev_article")}>
-        <button
-          type="button"
-          className="c-button-pill"
-          aria-label={t("previous_article")}
-          onClick={() => itemList.navigate(-1)}
-          disabled={!itemList.canPrev.value}>
-          <Icon name="chevron-left" />
-        </button>
-        <button
-          type="button"
-          className="c-button-pill"
-          aria-label={t("next_article")}
-          onClick={() => itemList.navigate(1)}
-          disabled={!itemList.canNext.value}>
-          <Icon name="chevron-right" />
-        </button>
-        <div className="border-start my-2" role="separator" />
-        <button
-          type="button"
-          className="c-button-pill"
-          aria-label={t("read_here")}
-          aria-pressed={!!readabilityContent.value}
-          onClick={toggleReadability}>
-          <Icon
-            className={classNames({ "is-loading": loadingReadability.value })}
-            name="book-open"
-          />
-        </button>
-        <button
-          type="button"
-          className="c-button-pill"
-          aria-label={t("mark_starred")}
-          aria-pressed={item.status === "starred"}
-          onClick={() => itemList.item.toggle(item, "starred")}>
-          <Icon name={item.status === "starred" ? "star-full" : "star"} />
-        </button>
-        <a
-          className="c-button-pill"
-          href={item.link}
-          rel="noopener noreferrer"
-          target="_blank"
-          referrerPolicy="no-referrer"
-          aria-label={t("open_link")}>
-          <Icon name="external-link" />
-        </a>
-        <div className="border-start my-2" role="separator" />
-        <button
-          type="button"
-          className="c-button-pill"
-          aria-label={t("close_article")}
-          onClick={() => (itemList.selectedId.value = null)}>
-          <Icon name="x" />
-        </button>
-      </div>
+      {show !== "inline" && navbar}
     </div>
   );
 }
