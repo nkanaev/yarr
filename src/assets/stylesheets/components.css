@@ -208,12 +208,17 @@
   &[aria-checked="true"] {
     color: var(--v-active-fg);
     background-color: var(--v-active-bg);
-    box-shadow: var(--v-shadow-md);
   }
   /* TODO: implement ui states: default / hover / [aria-checked=true] */
 }
 
 .c-listwrap {
+  /* 2-column layout only: wrapper exists only around expandable rows */
+  &:has(> .c-listitem[aria-checked="true"]) {
+    border-radius: var(--bs-border-radius);
+    box-shadow: var(--v-shadow-lg);
+  }
+
   .c-listitem[aria-checked="true"] {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
