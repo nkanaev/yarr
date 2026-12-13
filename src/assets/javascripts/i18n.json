@@ -429,6 +429,16 @@
     "zh": "下一篇",
     "ru": "Следующая статья"
   },
+  "scroll_to_top": {
+    "en": "Scroll to Top",
+    "de": "Nach oben scrollen",
+    "fr": "Défiler vers le haut",
+    "es": "Desplazar al inicio",
+    "ja": "先頭へスクロール",
+    "pt": "Rolar para o topo",
+    "zh": "滚动到顶部",
+    "ru": "Прокрутить наверх"
+  },
   "close_article": {
     "en": "Close Article",
     "de": "Artikel schließen",

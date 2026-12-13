@@ -1,7 +1,7 @@
 import { useComputed } from "@preact/signals";
 import type { Signal } from "@preact/signals";
 import type { RefObject } from "preact";
-import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import api from "../api";
 import { scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
@@ -38,6 +38,7 @@ interface RowExpandableProps extends RowProps {
   registry: AppRegistry;
   settings: AppSettings;
   handleRef: { current: ColumnItemViewHandle | null };
+  scrollToActive: () => void;
 }
 
 function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
@@ -105,6 +106,7 @@ function RowExpandable(props: RowExpandableProps) {
             settings={props.settings}
             handleRef={props.handleRef}
             show="inline"
+            scrollToActive={props.scrollToActive}
           />
         </div>
       )}
@@ -112,7 +114,11 @@ function RowExpandable(props: RowExpandableProps) {
   );
 }
 
-export default function ColumnItemList({ settings, registry, itemList }: ColumnItemListProps) {
+export default function ColumnItemList({
+  settings,
+  registry,
+  itemList,
+}: ColumnItemListProps) {
   const { t } = useI18n();
 
   const currentFeed = useComputed(() => {
@@ -161,7 +167,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
   }, [itemList, itemList.items.value.length, itemList.loading.value]);
 
   // Scroll to the selected item
-  useLayoutEffect(() => {
+  const scrollToActive = useCallback(() => {
     if (itemList.selectedId.value === null) return;
 
     const scroll = itemListRef.current;
@@ -170,22 +176,20 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     if (isTwoColumn) {
       // Expanded item shows its body below the row, so pin the row to the top.
       const padding = parseFloat(getComputedStyle(scroll).paddingTop) || 0;
-      const pin = () => {
-        const scrollRect = scroll.getBoundingClientRect();
-        const targetRect = target.getBoundingClientRect();
-        const offset = targetRect.top - scrollRect.top - scroll.clientTop + scroll.scrollTop;
-        scroll.scrollTo({ top: Math.max(0, Math.round(offset - padding)), behavior: "auto" });
-      };
-      pin();
-      // The expanded body can land a frame later (details load in a child
-      // component), so pin again once its height is in the layout.
-      requestAnimationFrame(pin);
+      const scrollRect = scroll.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const offset = targetRect.top - scrollRect.top - scroll.clientTop + scroll.scrollTop;
+      scroll.scrollTo({ top: Math.max(0, Math.round(offset - padding)), behavior: "auto" });
     } else {
       scrollto(target, scroll);
     }
+  }, [itemList, isTwoColumn]);
+
+  useLayoutEffect(() => {
+    scrollToActive();
     // Details load asynchronously, so run again once the expanded body has
     // its real height; otherwise a row near the end cannot be pinned to top.
-  }, [itemList.selectedId.value, itemList.item.details.value?.id, isTwoColumn]);
+  }, [itemList.selectedId.value, itemList.item.details.value?.id, isTwoColumn, scrollToActive]);
 
   // Reset scroll when the item query changes
   useEffect(() => {
@@ -393,6 +397,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
               settings={settings}
               handleRef={itemViewRef}
               rowRef={selectedRef}
+              scrollToActive={scrollToActive}
             />
           ) : (
             <Row

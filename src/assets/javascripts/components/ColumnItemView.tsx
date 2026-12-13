@@ -24,6 +24,7 @@ interface ColumnItemProps {
   settings: AppSettings;
   handleRef: { current: ColumnItemViewHandle | null };
   show: "full" | "inline" | "none";
+  scrollToActive?: () => void;
 }
 
 export default function ColumnItemView({
@@ -32,6 +33,7 @@ export default function ColumnItemView({
   settings,
   handleRef,
   show,
+  scrollToActive,
 }: ColumnItemProps) {
   const { t } = useI18n();
 
@@ -153,14 +155,6 @@ export default function ColumnItemView({
       <button
         type="button"
         className="c-button-pill"
-        aria-label={t("read_here")}
-        aria-pressed={readabilityEnabled.value}
-        onClick={toggleReadability}>
-        <Icon className={classNames({ "is-loading": loadingReadability.value })} name="book-open" />
-      </button>
-      <button
-        type="button"
-        className="c-button-pill"
         aria-label={t("mark_starred")}
         aria-pressed={item.status === "starred"}
         onClick={() => itemList.item.toggle(item, "starred")}>
@@ -175,13 +169,15 @@ export default function ColumnItemView({
         aria-label={t("open_link")}>
         <Icon name="external-link" />
       </a>
-      <div className="border-start my-2" role="separator" />
       <button
         type="button"
         className="c-button-pill"
-        aria-label={t("close_article")}
-        onClick={() => (itemList.selectedId.value = null)}>
-        <Icon name="x" />
+        aria-label={t("scroll_to_top")}
+        onClick={() => {
+          if (scrollToActive) scrollToActive();
+          else contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+        }}>
+        <Icon name="arrow-up" />
       </button>
     </div>
   );

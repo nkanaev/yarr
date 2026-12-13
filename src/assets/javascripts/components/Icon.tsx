@@ -1,6 +1,7 @@
 import { createElement } from "preact";
 import {
   Anchor,
+  ArrowUp,
   BookOpen,
   Check,
   ChevronDown,
@@ -54,6 +55,7 @@ const Layout2Column: IconNode = [
 
 const icons = {
   anchor: Anchor,
+  "arrow-up": ArrowUp,
   "alert-circle": CircleAlert,
   assorted: ListAssorted,
   "book-open": BookOpen,
