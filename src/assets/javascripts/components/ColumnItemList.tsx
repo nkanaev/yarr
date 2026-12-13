@@ -68,23 +68,14 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
   );
 }
 
-function RowExpandable({
-  item,
-  selected,
-  feedTitle,
-  language,
-  itemList,
-  registry,
-  settings,
-  handleRef,
-  rowRef,
-}: RowExpandableProps) {
+function RowExpandable(props: RowExpandableProps) {
+  const { item, selected } = props;
   const { t } = useI18n();
 
   return (
     <div className="c-listwrap">
       <div
-        ref={selected.value === item.id ? rowRef : undefined}
+        ref={selected.value === item.id ? props.rowRef : undefined}
         className="c-listitem d-flex flex-column user-select-none"
         role="radio"
         aria-checked={selected.value === item.id}
@@ -98,21 +89,21 @@ function RowExpandable({
             className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
           />
           <small>
-            <RelativeTime val={item.date} locale={language} />
+            <RelativeTime val={item.date} locale={props.language} />
           </small>
         </div>
         <div className="text-break line-clamp-3">
           {item.title || t("untitled")}{" "}
-          <small className="fst-italic opacity-50 text-nowrap">{`(${feedTitle})`}</small>
+          <small className="fst-italic opacity-50 text-nowrap">{`(${props.feedTitle})`}</small>
         </div>
       </div>
       {selected.value === item.id && (
         <div className="c-listbody">
           <ColumnItemView
-            itemList={itemList}
-            registry={registry}
-            settings={settings}
-            handleRef={handleRef}
+            itemList={props.itemList}
+            registry={props.registry}
+            settings={props.settings}
+            handleRef={props.handleRef}
             show="inline"
           />
         </div>
