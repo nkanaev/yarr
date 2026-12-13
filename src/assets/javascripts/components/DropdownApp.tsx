@@ -93,8 +93,8 @@ export default function DropdownApp({
       </button>
 
       <div className="c-dropdown-divider" />
-      <div className="c-dropdown-header" role="heading" aria-level={2}>
-        A / あ / 文
+      <div className="c-dropdown-header" role="heading" aria-level={2} style={{ lineHeight: 1.2 }}>
+        <span lang="en">A</span> / <span lang="ja">あ</span> / <span lang="zh">文</span>
       </div>
       <div className="container">
         <div className="row">
