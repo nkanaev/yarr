@@ -209,7 +209,6 @@
     color: var(--v-active-fg);
     background-color: var(--v-active-bg);
   }
-  /* TODO: implement ui states: default / hover / [aria-checked=true] */
 }
 
 .c-listwrap {

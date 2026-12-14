@@ -36,7 +36,7 @@ export class NetworkError extends Error {
 type ApiOptions = {
   json?: object;
   body?: BodyInit;
-  query?: Record<string, string | number | boolean>;
+  query?: Record<string, string | number | boolean | undefined>;
 };
 
 function api(method: string, endpoint: string, opts: ApiOptions = {}) {
@@ -50,7 +50,11 @@ function api(method: string, endpoint: string, opts: ApiOptions = {}) {
   init.headers.set("x-requested-by", "yarr");
 
   if (query !== undefined) {
-    url = url + "?" + new URLSearchParams(query as Record<string, string>).toString();
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined) params.set(key, String(value));
+    }
+    url = url + "?" + params.toString();
   }
   if (body !== undefined) {
     init.body = body;
@@ -121,8 +125,7 @@ export default {
       return api("get", `./api/items/${id}`).then(json<Item>);
     },
     list(query?: ItemListQuery): Promise<ItemListResponse> {
-      // TODO: fix query annotation
-      return api("get", "./api/items", { query: query as Record<string, string> }).then(
+      return api("get", "./api/items", { query }).then(
         json<ItemListResponse>,
       );
     },
@@ -130,8 +133,7 @@ export default {
       return api("put", `./api/items/${id}`, { json: data });
     },
     mark_read(query: ItemMarkQuery): Promise<Response> {
-      // TODO: fix query annotation
-      return api("put", "./api/items", { query: query as Record<string, string> });
+      return api("put", "./api/items", { query });
     },
   },
   settings: {
