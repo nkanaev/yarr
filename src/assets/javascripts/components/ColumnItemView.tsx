@@ -351,7 +351,7 @@ export default function ColumnItemView({
             <h1>
               <b>{item.title || t("untitled")}</b>
             </h1>
-            <div className="opacity-50">
+            <div className="text-muted">
               <div>
                 <span
                   className="cursor-pointer"

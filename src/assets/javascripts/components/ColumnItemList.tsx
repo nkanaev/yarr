@@ -51,9 +51,7 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
       role="radio"
       aria-checked={selected.value === item.id}
       onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
-      <div
-        style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
-        className="d-flex align-items-center">
+      <div className="d-flex align-items-center text-muted mb-n15">
         <Icon
           small
           name={item.status === "starred" ? "star-full" : "circle-full"}
@@ -81,9 +79,7 @@ function RowExpandable(props: RowExpandableProps) {
         role="radio"
         aria-checked={selected.value === item.id}
         onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
-        <div
-          style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
-          className="d-flex align-items-center">
+        <div className="d-flex align-items-center text-muted mb-n15">
           <Icon
             small
             name={item.status === "starred" ? "star-full" : "circle-full"}
@@ -95,7 +91,7 @@ function RowExpandable(props: RowExpandableProps) {
         </div>
         <div className="text-break line-clamp-3">
           {item.title || t("untitled")}{" "}
-          <small className="fst-italic opacity-50 text-nowrap">{`(${props.feedTitle})`}</small>
+          <small className="fst-italic text-muted text-nowrap">{`(${props.feedTitle})`}</small>
         </div>
       </div>
       {selected.value === item.id && (

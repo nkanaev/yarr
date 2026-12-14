@@ -93,7 +93,7 @@ export default function NewFeed({ folderId, onCancel, onCreated }: NewFeedProps)
                   aria-checked={feedNewChoiceSelected === choice.url}
                   onClick={() => setFeedNewChoiceSelected(choice.url)}>
                   <div className="text-truncate">{choice.title}</div>
-                  <div className={`text-truncate ${choice.title ? "opacity-50" : ""}`}>
+                  <div className={`text-truncate ${choice.title ? "text-muted" : ""}`}>
                     {choice.url}
                   </div>
                 </div>

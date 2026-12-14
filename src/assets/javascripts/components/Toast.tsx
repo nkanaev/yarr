@@ -78,7 +78,7 @@ export default function ToastContainer() {
             {toast.opts?.level === "fail" && <Icon name="alert-circle" />}
             <div className="flex-grow-1">
               <div>{t(toast.message.title)}</div>
-              {description && <div className="opacity-50">{description}</div>}
+              {description && <div className="text-muted">{description}</div>}
             </div>
             {toast.opts?.closeable === true && (
               <button type="button" className="c-button-link" onClick={() => removeToast(toast.id)}>

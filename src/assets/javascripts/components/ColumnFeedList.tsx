@@ -299,7 +299,7 @@ export default function ColumnFeedList({
               <div className="flex-grow-1 min-w-0 text-truncate">{allTitle}</div>
               {filter.value && (
                 <div className="flex-shrink-0">
-                  <span className="ps-2 text-end opacity-50">
+                  <span className="ps-2 text-end text-muted">
                     {registry.stats.value.total[filter.value]}
                   </span>
                 </div>
@@ -331,7 +331,7 @@ export default function ColumnFeedList({
                       <div className="flex-grow-1 min-w-0 text-truncate">{node.folder.title}</div>
                       {filter.value && (
                         <div className="flex-shrink-0">
-                          <span className="ps-2 text-end opacity-50">
+                          <span className="ps-2 text-end text-muted">
                             {registry.stats.value.folders[node.folder.id]?.[filter.value]}
                           </span>
                         </div>
@@ -366,7 +366,7 @@ export default function ColumnFeedList({
                               </div>
                               <div className="flex-shrink-0 d-flex">
                                 {filter.value && (
-                                  <span className="ps-2 text-end opacity-50">
+                                  <span className="ps-2 text-end text-muted">
                                     {registry.stats.value.feeds[feedNode.feed.id]?.[filter.value]}
                                   </span>
                                 )}
@@ -409,7 +409,7 @@ export default function ColumnFeedList({
                   <div className="flex-grow-1 min-w-0 text-truncate">{node.feed.title}</div>
                   <div className="flex-shrink-0 d-flex">
                     {filter.value && (
-                      <span className="ps-2 text-end opacity-50">
+                      <span className="ps-2 text-end text-muted">
                         {registry.stats.value.feeds[node.feed.id]?.[filter.value]}
                       </span>
                     )}

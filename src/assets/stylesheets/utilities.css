@@ -25,6 +25,15 @@
   cursor: default;
 }
 
+.text-muted {
+  color: inherit !important;
+  opacity: 0.6;
+}
+
+.mb-n15 {
+  margin-bottom: -0.15rem !important;
+}
+
 .line-clamp-1 {
   overflow: hidden;
   display: -webkit-box;
