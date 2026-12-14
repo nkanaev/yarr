@@ -156,7 +156,6 @@ export default function ColumnItemView({
         type="button"
         className="c-button-pill"
         aria-label={t("mark_starred")}
-        aria-pressed={item.status === "starred"}
         onClick={() => itemList.item.toggle(item, "starred")}>
         <Icon name={item.status === "starred" ? "star-full" : "star"} />
       </button>
