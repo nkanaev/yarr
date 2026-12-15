@@ -16,7 +16,6 @@ export interface ColumnItemViewHandle {
 }
 
 export const isFullscreen = signal(false);
-export const feedReadability = {} as Record<number, boolean>;
 
 interface ColumnItemProps {
   itemList: AppItemList;
@@ -41,7 +40,7 @@ export default function ColumnItemView({
 
   const readabilityContent = useSignal("");
   const loadingReadability = useSignal(false);
-  const readabilityEnabled = useSignal(!!feedReadability[item?.feed_id || 0]);
+  const readabilityEnabled = useSignal(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
   // latest article id, used to drop stale readability responses
@@ -53,15 +52,11 @@ export default function ColumnItemView({
     if (!item) isFullscreen.value = false;
   }, [item]);
 
-  // restore the per-feed readability preference when the feed changes
-  useEffect(() => {
-    readabilityEnabled.value = !!feedReadability[item?.feed_id || 0];
-  }, [item?.feed_id]);
-
   // clear readability when the article changes; same id keeps content on star toggle
   useEffect(() => {
     readabilityContent.value = "";
     loadingReadability.value = false;
+    readabilityEnabled.value = false;
   }, [item?.id]);
 
   // start each article at the top
@@ -89,11 +84,9 @@ export default function ColumnItemView({
   }, [readabilityEnabled.value, item?.id, loadReadability]);
 
   const toggleReadability = useCallback(() => {
-    if (!item) return;
     readabilityEnabled.value = !readabilityEnabled.value;
-    feedReadability[item.feed_id] = readabilityEnabled.value;
     if (!readabilityEnabled.value) readabilityContent.value = "";
-  }, [item]);
+  }, []);
 
   useEffect(() => {
     handleRef.current = { toggleReadability };
