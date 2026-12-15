@@ -55,7 +55,7 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
         <Icon
           small
           name={item.status === "starred" ? "star-full" : "circle-full"}
-          className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
+          className={`indicator flex-shrink-0 me-1 ${item.status === "read" ? "is-hidden" : ""}`}
         />
         <small className="flex-fill text-truncate me-1">{feedTitle}</small>
         <small className="flex-shrink-0">
@@ -83,7 +83,7 @@ function RowExpandable(props: RowExpandableProps) {
           <Icon
             small
             name={item.status === "starred" ? "star-full" : "circle-full"}
-            className={`indicator me-1 ${item.status === "read" ? "is-hidden" : ""}`}
+            className={`indicator flex-shrink-0 me-1 ${item.status === "read" ? "is-hidden" : ""}`}
           />
           <small>
             <RelativeTime val={item.date} locale={props.language} />
