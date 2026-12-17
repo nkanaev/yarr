@@ -18,9 +18,9 @@
   },
   "dependencies": {
     "@fluent/bundle": "^0.19.1",
-    "@preact/signals": "^2.11.3",
+    "@preact/signals": "^2.12.0",
     "bootstrap": "^5.3.8",
     "lucide": "^1.47.0",
-    "preact": "^11.0.0"
+    "preact": "^11.3.0"
   }
 }

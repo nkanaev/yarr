@@ -18,7 +18,6 @@ func main() {
 		JSXImportSource:   "preact",
 		Supported:         map[string]bool{"nesting": false},
 		Target:            api.ES2020,
-		Sourcemap:         api.SourceMapLinked,
 		MinifyWhitespace:  true,
 		MinifyIdentifiers: true,
 		MinifySyntax:      true,
