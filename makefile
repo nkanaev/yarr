@@ -33,7 +33,7 @@ src/platform/versioninfo.rc:
 # build targets
 
 assets:
-	npm run build -- --minify
+	go generate ./src/assets
 
 host: assets
 	go build $(GO_FLAGS) -o out/yarr ./cmd/yarr
@@ -80,7 +80,7 @@ windows_arm64_gui: assets src/platform/versioninfo.rc
 
 YARR_DB ?= local.db
 
-serve: assets
+serve:
 	go run $(GO_FLAGS_DEBUG) ./cmd/yarr -db "$(YARR_DB)" -addr 127.0.0.1:7071
 
 test: assets

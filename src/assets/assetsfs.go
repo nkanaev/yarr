@@ -2,6 +2,8 @@
 
 package assets
 
+//go:generate go run bundle.go
+
 import (
 	"embed"
 	"html/template"
