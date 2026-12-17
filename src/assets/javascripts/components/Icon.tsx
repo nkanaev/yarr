@@ -1,6 +1,5 @@
 import { createElement } from "preact";
 import {
-  Anchor,
   ArrowUp,
   BookOpen,
   Check,
@@ -41,6 +40,12 @@ import type { IconNode, SVGProps } from "lucide";
 
 const icon = (n: IconNode, a: SVGProps = {}): IconNode => n.map(([t, p]) => [t, { ...p, ...a }]);
 
+const FeatherAnchor: IconNode = [
+  ["circle", { cx: "12", cy: "5", r: "3", key: "1df9uh" }],
+  ["line", { x1: "12", y1: "22", x2: "12", y2: "8", key: "1av7dl" }],
+  ["path", { d: "M5 12H2a10 10 0 0 0 20 0h-3", key: "1t2jtz" }],
+];
+
 const ListAssorted: IconNode = [
   ["path", { d: "M15 5H3", key: "qmgq9p" }],
   ["path", { d: "M3 12h18", key: "1i2n21" }],
@@ -54,7 +59,7 @@ const Layout2Column: IconNode = [
 ]
 
 const icons = {
-  anchor: Anchor,
+  anchor: FeatherAnchor,
   "arrow-up": ArrowUp,
   "alert-circle": CircleAlert,
   assorted: ListAssorted,
