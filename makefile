@@ -83,7 +83,11 @@ YARR_DB ?= local.db
 serve:
 	go run $(GO_FLAGS_DEBUG) ./cmd/yarr -db "$(YARR_DB)" -addr 127.0.0.1:7071
 
-test: assets
+check:
+	npm run typecheck
+	go vet -tags "$(GO_TAGS)" ./...
+
+test: assets check
 	go test $(GO_FLAGS) ./...
 
 .PHONY: \
@@ -93,4 +97,4 @@ test: assets
 	darwin_arm64 darwin_arm64_gui \
 	windows_amd64 windows_amd64_gui \
 	windows_arm64 windows_arm64_gui \
-	serve serve_postgres test
+	serve serve_postgres test check
