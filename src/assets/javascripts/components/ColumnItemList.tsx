@@ -16,7 +16,6 @@ import RelativeTime from "./RelativeTime";
 import DropdownFeed from "./DropdownFeed";
 import DropdownFolder from "./DropdownFolder";
 import ColumnItemView from "./ColumnItemView";
-import type { ColumnItemViewHandle } from "./ColumnItemView";
 import { showToast } from "./Toast";
 
 interface ColumnItemListProps {
@@ -37,7 +36,6 @@ interface RowExpandableProps extends RowProps {
   itemList: AppItemList;
   registry: AppRegistry;
   settings: AppSettings;
-  handleRef: { current: ColumnItemViewHandle | null };
   scrollToActive: () => void;
 }
 
@@ -100,7 +98,6 @@ function RowExpandable(props: RowExpandableProps) {
             itemList={props.itemList}
             registry={props.registry}
             settings={props.settings}
-            handleRef={props.handleRef}
             show="inline"
             scrollToActive={props.scrollToActive}
           />
@@ -110,11 +107,7 @@ function RowExpandable(props: RowExpandableProps) {
   );
 }
 
-export default function ColumnItemList({
-  settings,
-  registry,
-  itemList,
-}: ColumnItemListProps) {
+export default function ColumnItemList({ settings, registry, itemList }: ColumnItemListProps) {
   const { t } = useI18n();
 
   const currentFeed = useComputed(() => {
@@ -145,7 +138,6 @@ export default function ColumnItemList({
 
   const itemListRef = useRef<HTMLDivElement>(null);
   const spinnerRef = useRef<HTMLDivElement>(null);
-  const itemViewRef = useRef<ColumnItemViewHandle>(null);
   const selectedRef = useRef<HTMLDivElement | null>(null);
 
   // Load the next page when the loading indicator enters the viewport.
@@ -391,7 +383,7 @@ export default function ColumnItemList({
               itemList={itemList}
               registry={registry}
               settings={settings}
-              handleRef={itemViewRef}
+
               rowRef={selectedRef}
               scrollToActive={scrollToActive}
             />

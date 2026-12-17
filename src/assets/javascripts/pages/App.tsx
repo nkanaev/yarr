@@ -7,15 +7,14 @@ import Shortcuts from "../components/Shortcuts";
 import Icon from "../components/Icon";
 import ToastContainer, { showToast } from "../components/Toast";
 import ColumnItemView from "../components/ColumnItemView";
-import type { ColumnItemViewHandle } from "../components/ColumnItemView";
 import ColumnItemList from "../components/ColumnItemList";
 import ColumnFeedList from "../components/ColumnFeedList";
-import type { ColumnFeedListHandle } from "../components/ColumnFeedList";
 import { setupKeybindings, KeyActions } from "../key";
 import { SettingsModel } from "../models/settings";
 import type { Theme } from "../models/settings";
 import { RegistryModel } from "../models/registry";
 import { ItemListModel } from "../models/itemlist";
+import { events } from "../pubsub";
 
 const THEME_COLORS: Record<string, string> = {
   night: "#0e0e0e",
@@ -31,10 +30,6 @@ export default function App() {
 
   // Status & modal
   const showModal = useSignal<"" | "shortcuts">("");
-
-  // Element refs
-  const feedListRef = useRef<ColumnFeedListHandle>(null);
-  const itemViewRef = useRef<ColumnItemViewHandle>(null);
 
   const showErrorToast = (err: Error, key: TranslationKey) =>
     showToast({ title: key, description: err }, { level: "fail" });
@@ -88,7 +83,7 @@ export default function App() {
       const link = itemModel.details.value?.link;
       if (link) window.open(link, "_blank", "noopener,noreferrer");
     },
-    toggleReadability: () => itemViewRef.current?.toggleReadability(),
+    toggleReadability: () => events.publish("toggleReadability"),
     toggleItemRead: () => {
       const item = itemModel.details.value;
       if (item) itemModel.toggle(item, "unread");
@@ -100,8 +95,8 @@ export default function App() {
     },
     nextItem: () => itemList.navigate(+1),
     prevItem: () => itemList.navigate(-1),
-    nextFeed: () => feedListRef.current?.navigate(+1),
-    prevFeed: () => feedListRef.current?.navigate(-1),
+    nextFeed: () => events.publish("navigateFeed", +1),
+    prevFeed: () => events.publish("navigateFeed", -1),
     closeItem: () => (itemList.selectedId.value = null),
     showShortcuts: () => (showModal.value = "shortcuts"),
     showAll: () => settings.update({ filter: "" }),
@@ -125,7 +120,6 @@ export default function App() {
         registry={registry}
         selectedFeedId={itemModel.selectedFeedId}
         requiresAuth={Boolean(window.app?.requiresAuth)}
-        handleRef={feedListRef}
         onShowShortcuts={() => (showModal.value = "shortcuts")}
       />
       <ColumnItemList settings={settings} registry={registry} itemList={itemList} />
@@ -133,7 +127,6 @@ export default function App() {
         settings={settings}
         registry={registry}
         itemList={itemList}
-        handleRef={itemViewRef}
         show={isTwoColumn ? "none" : "full"}
       />
       <Modal open={showModal.value !== ""} onHide={() => (showModal.value = "")}>

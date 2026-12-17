@@ -10,10 +10,7 @@ import Dropdown from "./Dropdown";
 import Icon from "./Icon";
 import { showToast } from "./Toast";
 import Tooltip from "./Tooltip";
-
-export interface ColumnItemViewHandle {
-  toggleReadability: () => void;
-}
+import { events } from "../pubsub";
 
 export const isFullscreen = signal(false);
 
@@ -21,7 +18,6 @@ interface ColumnItemProps {
   itemList: AppItemList;
   registry: AppRegistry;
   settings: AppSettings;
-  handleRef: { current: ColumnItemViewHandle | null };
   show: "full" | "inline" | "none";
   scrollToActive?: () => void;
 }
@@ -30,7 +26,6 @@ export default function ColumnItemView({
   itemList,
   registry,
   settings,
-  handleRef,
   show,
   scrollToActive,
 }: ColumnItemProps) {
@@ -89,11 +84,9 @@ export default function ColumnItemView({
   }, []);
 
   useEffect(() => {
-    handleRef.current = { toggleReadability };
-    return () => {
-      handleRef.current = null;
-    };
-  }, [handleRef, toggleReadability]);
+    if (show === "none") return;
+    return events.subscribe("toggleReadability", toggleReadability);
+  }, [show, toggleReadability]);
 
   if (show === "none") return null;
 

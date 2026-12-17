@@ -1,5 +1,7 @@
 type Event = {
   selectFeed: [feed: number];
+  toggleReadability: [];
+  navigateFeed: [dir: number];
 };
 
 type Handler<T extends unknown[]> = (...args: T) => void;
@@ -7,7 +9,7 @@ type Handler<T extends unknown[]> = (...args: T) => void;
 class PubSub {
   private handlers = new Map<keyof Event, Set<Handler<any[]>>>();
 
-  sub<K extends keyof Event>(event: K, handler: Handler<Event[K]>): () => void {
+  subscribe<K extends keyof Event>(event: K, handler: Handler<Event[K]>): () => void {
     let set = this.handlers.get(event);
     if (!set) {
       set = new Set();
@@ -19,7 +21,7 @@ class PubSub {
     };
   }
 
-  pub<K extends keyof Event>(event: K, ...args: Event[K]): void {
+  publish<K extends keyof Event>(event: K, ...args: Event[K]): void {
     this.handlers.get(event)?.forEach(handler => handler(...args));
   }
 }
