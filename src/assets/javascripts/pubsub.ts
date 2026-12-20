@@ -2,6 +2,7 @@ type Event = {
   selectFeed: [feed: number];
   toggleReadability: [];
   navigateFeed: [dir: number];
+  scrollContent: [dir: number];
 };
 
 type Handler<T extends unknown[]> = (...args: T) => void;

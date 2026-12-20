@@ -5,7 +5,7 @@ import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
 import type { AppItemList } from "../models/itemlist";
-import { classNames, dateTimeString, to } from "../utils";
+import { classNames, dateTimeString, scrollPage, to } from "../utils";
 import Dropdown from "./Dropdown";
 import Icon from "./Icon";
 import { showToast } from "./Toast";
@@ -87,6 +87,13 @@ export default function ColumnItemView({
     if (show === "none") return;
     return events.subscribe("toggleReadability", toggleReadability);
   }, [show, toggleReadability]);
+
+  useEffect(() => {
+    if (show !== "full") return;
+    return events.subscribe("scrollContent", direction => {
+      if (contentRef.current) scrollPage(contentRef.current, direction);
+    });
+  }, [show]);
 
   if (show === "none") return null;
 

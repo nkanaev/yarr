@@ -102,6 +102,8 @@ export default function App() {
     showAll: () => settings.update({ filter: "" }),
     showUnread: () => settings.update({ filter: "unread" }),
     showStarred: () => settings.update({ filter: "starred" }),
+    scrollForward: () => events.publish("scrollContent", +1),
+    scrollBackward: () => events.publish("scrollContent", -1),
   };
 
   useEffect(() => setupKeybindings(keyActionsRef), []);

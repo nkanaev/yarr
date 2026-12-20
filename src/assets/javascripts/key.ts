@@ -14,20 +14,11 @@ export interface KeyActions {
   showAll: () => void;
   showUnread: () => void;
   showStarred: () => void;
+  scrollForward: () => void;
+  scrollBackward: () => void;
 }
 
 export function setupKeybindings(actionsRef: { current: KeyActions }) {
-  const scrollContent = (direction: number) => {
-    const padding = 40;
-    const scroll = document.querySelector(".content");
-    if (!scroll) return;
-
-    const height = scroll.getBoundingClientRect().height;
-    const newpos = scroll.scrollTop + (height - padding) * direction;
-
-    scroll.scrollTo({ top: newpos, left: 0, behavior: "smooth" });
-  };
-
   const focusSearch = () => {
     document.getElementById("searchbar")?.focus();
   };
@@ -43,8 +34,8 @@ export function setupKeybindings(actionsRef: { current: KeyActions }) {
     previousItem: () => actionsRef.current.prevItem(),
     nextFeed: () => actionsRef.current.nextFeed(),
     previousFeed: () => actionsRef.current.prevFeed(),
-    scrollForward: () => scrollContent(+1),
-    scrollBackward: () => scrollContent(-1),
+    scrollForward: () => actionsRef.current.scrollForward(),
+    scrollBackward: () => actionsRef.current.scrollBackward(),
     closeItem: () => actionsRef.current.closeItem(),
     showShortcuts: () => actionsRef.current.showShortcuts(),
     showAll: () => actionsRef.current.showAll(),

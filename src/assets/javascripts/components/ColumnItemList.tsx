@@ -17,6 +17,7 @@ import DropdownFeed from "./DropdownFeed";
 import DropdownFolder from "./DropdownFolder";
 import ColumnItemView from "./ColumnItemView";
 import { showToast } from "./Toast";
+import { events } from "../pubsub";
 
 interface ColumnItemListProps {
   settings: AppSettings;
@@ -178,6 +179,39 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     // Details load asynchronously, so run again once the expanded body has
     // its real height; otherwise a row near the end cannot be pinned to top.
   }, [itemList.selectedId.value, itemList.item.details.value?.id, isTwoColumn, scrollToActive]);
+
+  // 2-column: the opened article expands inline, so f/b scroll the item list,
+  // clamped to the selected row so it never scrolls past the row's top or bottom.
+  useEffect(() => {
+    if (!isTwoColumn) return;
+    return events.subscribe("scrollContent", direction => {
+      if (itemList.selectedId.value === null) return;
+      const scroll = itemListRef.current;
+      const row = selectedRef.current?.closest(".c-listwrap") || selectedRef.current;
+      if (!scroll || !row) return;
+
+      const style = getComputedStyle(scroll);
+      const paddingTop = parseFloat(style.paddingTop) || 0;
+      const paddingBottom = parseFloat(style.paddingBottom) || 0;
+      const scrollRect = scroll.getBoundingClientRect();
+      const rowRect = row.getBoundingClientRect();
+
+      const rowTop = scroll.scrollTop + rowRect.top - scrollRect.top - scroll.clientTop;
+      const rowBottom = rowTop + rowRect.height;
+      const minTop = Math.max(0, rowTop - paddingTop);
+      const maxTop = Math.min(
+        scroll.scrollHeight - scroll.clientHeight,
+        rowBottom - scroll.clientHeight + paddingBottom,
+      );
+      if (maxTop < minTop) return;
+
+      const next = Math.min(
+        Math.max(scroll.scrollTop + (scrollRect.height / 2) * direction, minTop),
+        maxTop,
+      );
+      scroll.scrollTo({ top: next, left: 0, behavior: "smooth" });
+    });
+  }, [isTwoColumn, itemList]);
 
   // Reset scroll when the item query changes
   useEffect(() => {

@@ -39,6 +39,12 @@ export function scrollto(target: Element, scroll: Element) {
   scroll.scrollTo({ top: Math.round(newPos), behavior: "smooth" });
 }
 
+export function scrollPage(scroll: Element, direction: number) {
+  const height = scroll.getBoundingClientRect().height;
+  const newpos = scroll.scrollTop + (height / 2) * direction;
+  scroll.scrollTo({ top: newpos, left: 0, behavior: "smooth" });
+}
+
 export function debounce<T extends (...args: any[]) => any>(fn: T, timeout: number) {
   let timerId: ReturnType<typeof setTimeout> | null = null;
   return function (...args: Parameters<T>): void {
