@@ -238,21 +238,22 @@ export default function ColumnItemView({
             }}>
             {t("monospace")}
           </button>
-          <div className="d-flex text-center">
+          <div className="d-flex align-items-center text-center">
             <button
               type="button"
               className="c-dropdown-item flex-fill"
-              style={{ fontSize: "0.8rem" }}
+              style={{ fontSize: "0.8rem", lineHeight: "1.5rem" }}
               onClick={e => {
                 e.stopPropagation();
                 settings.update({ theme_size: +(themeSize - 0.1).toFixed(1) });
               }}>
               A
             </button>
+            <div className="flex-fill user-select-none">{themeSize.toFixed(1)}</div>
             <button
               type="button"
               className="c-dropdown-item flex-fill"
-              style={{ fontSize: "1.2rem" }}
+              style={{ fontSize: "1.2rem", lineHeight: "1.5rem" }}
               onClick={e => {
                 e.stopPropagation();
                 settings.update({ theme_size: +(themeSize + 0.1).toFixed(1) });
