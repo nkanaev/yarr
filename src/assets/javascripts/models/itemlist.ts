@@ -131,13 +131,15 @@ export const ItemListModel = createModel(
       const [err, data] = await to(api.items.list(query));
 
       if (reqId !== activeReq) return;
-      loading.value = false;
 
       if (err) {
+        hasMore.value = false;
+        loading.value = false;
         onError?.(err, "fail_load");
         return;
       }
 
+      loading.value = false;
       items.value = reset ? data.list : items.value.concat(data.list);
       hasMore.value = data.has_more;
       if (reset) resetCount.value++;
