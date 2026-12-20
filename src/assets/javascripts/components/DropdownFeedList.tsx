@@ -17,7 +17,7 @@ const REFRESH_RATE_OPTIONS = [
   { title: "24h", value: 1440 },
 ];
 
-interface DropdownSettingsProps {
+interface DropdownFeedListProps {
   settings: AppSettings;
   refreshAvailable: boolean;
   onFetchAllFeeds: () => void;
@@ -26,18 +26,11 @@ interface DropdownSettingsProps {
   dropdownRef?: Ref<DropdownHandle>;
 }
 
-export default function DropdownSettings({
-  settings,
-  refreshAvailable,
-  onFetchAllFeeds,
-  onImportOPML,
-  onShowNewFeed,
-  dropdownRef,
-}: DropdownSettingsProps) {
+export default function DropdownFeedList(props: DropdownFeedListProps) {
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const refreshRate = settings.values.refresh_rate.value;
+  const refreshRate = props.settings.values.refresh_rate.value;
   const refreshRateTitle =
     REFRESH_RATE_OPTIONS.find(o => o.value === refreshRate)?.title || "0";
   const maxRefreshRate =
@@ -47,12 +40,12 @@ export default function DropdownSettings({
     const curIdx = REFRESH_RATE_OPTIONS.findIndex(o => o.value === refreshRate);
     if ((curIdx <= 0 && offset < 0) || (curIdx >= REFRESH_RATE_OPTIONS.length - 1 && offset > 0))
       return;
-    settings.update({ refresh_rate: REFRESH_RATE_OPTIONS[curIdx + offset].value });
+    props.settings.update({ refresh_rate: REFRESH_RATE_OPTIONS[curIdx + offset].value });
   };
 
   return (
     <Dropdown
-      ref={dropdownRef}
+      ref={props.dropdownRef}
       toggleClass="c-button-link px-2"
       drop="end"
       title={t("settings_feeds")}
@@ -60,26 +53,21 @@ export default function DropdownSettings({
       <button
         type="button"
         className="c-dropdown-item w-100 text-start d-flex gap-1"
-        onClick={onShowNewFeed}>
+        onClick={props.onShowNewFeed}>
         <Icon className="me-1" name="plus" />
         {t("new_feed")}
       </button>
 
-      {refreshAvailable && (
+      {props.refreshAvailable && (
         <>
           <div className="c-dropdown-divider" />
           <button
             type="button"
             className="c-dropdown-item w-100 text-start d-flex gap-1"
-            onClick={onFetchAllFeeds}>
+            onClick={props.onFetchAllFeeds}>
             <Icon className="me-1" name="rotate-cw" />
             {t("refresh_feeds")}
           </button>
-        </>
-      )}
-
-      {refreshAvailable && (
-        <>
           <div className="c-dropdown-divider" />
           <div className="c-dropdown-header" role="heading" aria-level={2}>
             {t("auto_refresh")}
@@ -127,7 +115,7 @@ export default function DropdownSettings({
             ref={fileInputRef}
             type="file"
             id="opml-import"
-            onChange={onImportOPML}
+            onChange={props.onImportOPML}
             name="opml"
             style={{ opacity: 0, width: "1px", height: 0, position: "absolute", zIndex: -1 }}
           />

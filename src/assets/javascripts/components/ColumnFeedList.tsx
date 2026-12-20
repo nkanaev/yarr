@@ -13,7 +13,7 @@ import Icon from "./Icon";
 import Tooltip from "./Tooltip";
 import NewFeed from "./NewFeed";
 import { showToast } from "./Toast";
-import DropdownSettings from "./DropdownSettings";
+import DropdownFeedList from "./DropdownFeedList";
 import DropdownApp from "./DropdownApp";
 import { events } from "../pubsub";
 
@@ -246,7 +246,7 @@ export default function ColumnFeedList({
             </button>
           </Tooltip>
         </div>
-        <DropdownSettings
+        <DropdownFeedList
           dropdownRef={menuDropdownRef}
           settings={settings}
           refreshAvailable={registry.refreshAvailable.value}

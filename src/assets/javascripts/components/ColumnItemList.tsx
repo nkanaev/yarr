@@ -13,8 +13,7 @@ import Drag from "./Drag";
 import Icon from "./Icon";
 import Tooltip from "./Tooltip";
 import RelativeTime from "./RelativeTime";
-import DropdownFeed from "./DropdownFeed";
-import DropdownFolder from "./DropdownFolder";
+import DropdownItemList from "./DropdownItemList";
 import ColumnItemView from "./ColumnItemView";
 import { showToast } from "./Toast";
 import { events } from "../pubsub";
@@ -378,7 +377,8 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
         )}
 
         {currentFeed.value ? (
-          <DropdownFeed
+          <DropdownItemList
+            type="feed"
             feed={currentFeed.value}
             folders={registry.folders.value}
             onRename={renameFeed}
@@ -388,7 +388,8 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
             onDelete={deleteFeed}
           />
         ) : currentFolder.value ? (
-          <DropdownFolder
+          <DropdownItemList
+            type="folder"
             folder={currentFolder.value}
             onRename={renameFolder}
             onDelete={deleteFolder}
