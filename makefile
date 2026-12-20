@@ -84,7 +84,7 @@ serve:
 	go run $(GO_FLAGS_DEBUG) ./cmd/yarr -db "$(YARR_DB)" -addr 127.0.0.1:7071
 
 check:
-	npm run typecheck
+	npx --yes -p typescript@7.1.2 tsc --noEmit
 	go vet -tags "$(GO_TAGS)" ./...
 
 test: assets check
