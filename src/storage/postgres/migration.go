@@ -8,6 +8,7 @@ import (
 
 var migrations = []func(*sql.Tx) error{
 	m01_initial,
+	m02_add_item_feed_status_index,
 }
 
 var maxVersion = int64(len(migrations))
@@ -115,6 +116,13 @@ func m01_initial(tx *sql.Tx) error {
 			http_lmod      text not null default '',
 			http_etag      text not null default ''
 		);
+	`)
+	return err
+}
+
+func m02_add_item_feed_status_index(tx *sql.Tx) error {
+	_, err := tx.Exec(`
+		create index if not exists idx_item_feed_status on items(feed_id, status);
 	`)
 	return err
 }
