@@ -1,13 +1,34 @@
 # upcoming
 
-- (fix) parsing attachments in JSON feeds
-- (fix) filename extension for Windows CLI builds (thanks to @lux-liang and @junakavora)
-- (fix) article fallback fonts for CJK serif/monospace (thanks to @gengyue2468)
-- (fix) Fever API authentication with multipart/form-data clients such as Newsflash (thanks to @dbodyas)
+- (new) UI cleanup and reorganisations
+- (new) two-column layout with expandable article rows
+- (new) fullscreen toggle for article view
+- (new) `-client-timeout` flag and `YARR_CLIENT_TIMEOUT` environment variable (thanks to @houfukude for suggestion)
+- (fix) JSON feed support: support media attachments, discover `application/feed+json` links
+- (fix) parsing relative URLs in feeds
+- (fix) parsing Atom feeds with dates as GUID or omitted `isPermalink`
+- (fix) parsing media content inside `media:group`
+- (fix) parsing feeds with `xml-stylesheet` processing instructions (thanks to @vadz for the report)
+- (fix) parsing feed dates in edge cases
 - (fix) XSS injection in content sanitizer (thanks to Matthew Hogg for discovery)
+- (fix) preserving SVG filter attributes in content sanitizer
 - (fix) stretched images in article content (thanks to @z76k for the report)
-- (fix) duplicate image attachments showing in article content (thanks to @z76k for the report))
+- (fix) duplicate image attachments showing in article content (thanks to @z76k for the report)
+- (fix) "Read Here" preserving body content and sibling order
+- (fix) article fallback fonts for CJK serif/monospace (thanks to @gengyue2468)
+- (fix) Fever API authentication with `multipart/form-data` clients such as Newsflash (thanks to @dbodyas)
+- (fix) Fever API item marking errors
+- (fix) crash when API updates a feed with null values
+- (fix) filename extension for Windows CLI builds (thanks to @lux-liang and @junakavora)
+- (fix) limit response body size for feeds, page crawls, favicons and Fever API
+- (fix) feed discovery from recursing indefinitely
+- (fix) block crawler access to unspecified/wildcard IP addresses
 - (fix) redact the PostgreSQL password from the startup log (thanks to @martint17r)
+- (fix) make auth cookie inaccessible from JavaScript
+- (etc) database-specific full-text search improvements
+- (etc) frontend rewritten from Vue to Preact, cutting bundle size by half
+- (etc) faster feed/folder stats via database index
+- (etc) sliding auth session expiration while active
 - (etc) docker image sets defaults via `YARR_ADDR`/`YARR_DB` instead of `CMD`, so options can be passed without repeating them (thanks to @martint17r)
 
 # v2.9 (2026-09-07)
