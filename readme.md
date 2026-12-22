@@ -2,12 +2,12 @@
 
 **yarr** (yet another rss reader) is a web-based feed aggregator.
 
+![screenshot](etc/promo.png)
+
 * Single binary, no dependencies
 * Cross-platform - Windows / macOS / Linux
 * Desktop app, Self-hosted or [Hosted](https://yarrd.co/)
 * SQLite or Postgres
-
-![screenshot](etc/promo.png)
 
 <div align="center">
   <a href="https://nkanaev.github.io/yarr/en/">documentation</a> / 
