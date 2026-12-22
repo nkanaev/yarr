@@ -218,6 +218,20 @@ func TestFeedCreateMultiple(t *testing.T) {
 	}
 }
 
+func TestFeedCreateNotFound(t *testing.T) {
+	handler := newFeedCreateServer(t, fakeIngestor{})
+	recorder := feedCreateRequest(t, handler, `{"url":"http://example.com"}`)
+
+	if recorder.Result().StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", recorder.Result().StatusCode)
+	}
+	var resp map[string]any
+	json.NewDecoder(recorder.Result().Body).Decode(&resp)
+	if resp["status"] != "notfound" {
+		t.Fatalf("expected notfound, got %v", resp["status"])
+	}
+}
+
 func TestFeedCreateError(t *testing.T) {
 	log.SetOutput(io.Discard)
 	defer log.SetOutput(os.Stderr)
@@ -225,8 +239,16 @@ func TestFeedCreateError(t *testing.T) {
 	handler := newFeedCreateServer(t, fakeIngestor{err: errors.New("discovery failed")})
 	recorder := feedCreateRequest(t, handler, `{"url":"http://example.com"}`)
 
-	if recorder.Result().StatusCode != http.StatusInternalServerError {
-		t.Fatalf("expected 500, got %d", recorder.Result().StatusCode)
+	if recorder.Result().StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", recorder.Result().StatusCode)
+	}
+	var resp map[string]any
+	json.NewDecoder(recorder.Result().Body).Decode(&resp)
+	if resp["status"] != "notfound" {
+		t.Fatalf("expected notfound, got %v", resp["status"])
+	}
+	if len(resp) != 1 {
+		t.Fatalf("expected only status field, got %v", resp)
 	}
 }
 

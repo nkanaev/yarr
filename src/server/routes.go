@@ -218,8 +218,8 @@ func (s *Server) handleFeedList(w http.ResponseWriter, r *http.Request) {
 		result, err := s.Ingestor.AddFeed(r.Context(), s.db(r), feedLink)
 		switch {
 		case err != nil:
-			log.Printf("Faild to discover feed for %s: %s", feedLink.URL, err)
-			writeJSON(w, http.StatusInternalServerError, nil)
+			log.Printf("Failed to discover feed for %s: %s", feedLink.URL, err)
+			writeJSON(w, http.StatusOK, map[string]any{"status": "notfound"})
 		case len(result.Choices) > 0:
 			writeJSON(
 				w,
@@ -238,7 +238,7 @@ func (s *Server) handleFeedList(w http.ResponseWriter, r *http.Request) {
 				"feed":   feed,
 			})
 		default:
-			writeJSON(w, http.StatusNoContent, nil)
+			writeJSON(w, http.StatusOK, map[string]any{"status": "notfound"})
 		}
 
 	default:
