@@ -174,9 +174,12 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
   }, [itemList, isTwoColumn]);
 
   useLayoutEffect(() => {
+    if (isTwoColumn) {
+      // Expanded body may mount after this effect; pin next frame.
+      const raf = requestAnimationFrame(() => scrollToActive());
+      return () => cancelAnimationFrame(raf);
+    }
     scrollToActive();
-    // Details load asynchronously, so run again once the expanded body has
-    // its real height; otherwise a row near the end cannot be pinned to top.
   }, [itemList.selectedId.value, itemList.item.details.value?.id, isTwoColumn, scrollToActive]);
 
   // 2-column: the opened article expands inline, so f/b scroll the item list,
