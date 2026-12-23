@@ -115,6 +115,10 @@ func Abs(x any) any {
 	panic(fmt.Sprintf("invalid argument for abs (type %T)", x))
 }
 
+func Log2(x any) any {
+	return math.Log2(Float(x).(float64))
+}
+
 func Ceil(x any) any {
 	switch x := x.(type) {
 	case float32:
@@ -523,24 +527,18 @@ func median(depth int, args ...any) ([]float64, error) {
 	return values, nil
 }
 
-func flatten(arg reflect.Value, depth int) ([]any, error) {
-	if depth > MaxDepth {
-		return nil, ErrorMaxDepth
-	}
-	ret := []any{}
+// flatten appends the values of arg and of the arrays nested in it to ret.
+// flattenSize has checked the depth of arg.
+func flatten(arg reflect.Value, ret []any) []any {
 	for i := 0; i < arg.Len(); i++ {
 		v := deref.Value(arg.Index(i))
 		if v.Kind() == reflect.Array || v.Kind() == reflect.Slice {
-			x, err := flatten(v, depth+1)
-			if err != nil {
-				return nil, err
-			}
-			ret = append(ret, x...)
+			ret = flatten(v, ret)
 		} else {
 			ret = append(ret, v.Interface())
 		}
 	}
-	return ret, nil
+	return ret
 }
 
 func get(params ...any) (out any, err error) {
@@ -595,20 +593,10 @@ func get(params ...any) (out any, err error) {
 		}
 
 	case reflect.Struct:
-		fieldName := i.(string)
-		value := v.FieldByNameFunc(func(name string) bool {
-			field, _ := v.Type().FieldByName(name)
-			switch field.Tag.Get("expr") {
-			case "-":
-				return false
-			case fieldName:
-				return true
-			default:
-				return name == fieldName
+		if fieldName, ok := i.(string); ok {
+			if value, ok := runtime.StructField(v, fieldName); ok {
+				return value, nil
 			}
-		})
-		if value.IsValid() {
-			return value.Interface(), nil
 		}
 	}
 
