@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 
@@ -30,24 +31,20 @@ func isInternalFromURL(urlStr string) bool {
 		return false
 	}
 
-	host := parsedURL.Host
-
-	// Handle "host:port" format
-	if strings.Contains(host, ":") {
-		host, _, err = net.SplitHostPort(host)
-		if err != nil {
-			return false
-		}
+	host := parsedURL.Hostname()
+	if host == "" {
+		return false
 	}
 
-	if host == "localhost" {
+	if strings.EqualFold(host, "localhost") {
 		return true
 	}
 
-	ip := net.ParseIP(host)
-	if ip == nil {
+	ip, err := netip.ParseAddr(host)
+	if err != nil {
 		return false
 	}
+	ip = ip.Unmap()
 
 	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified()
 }

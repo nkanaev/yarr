@@ -19,6 +19,12 @@ func TestIsInternalFromURL(t *testing.T) {
 		{"http://localhost", true}, // resolves to 127.0.0.1
 		{"http://0.0.0.0:80", true},
 		{"http://8.8.8.8", false},
+		{"http://[::1]", true},
+		{"http://[::1]:7000", true},
+		{"http://[::1%25lo]", true},
+		{"http://[::1%25lo]:7000/secret", true},
+		{"http://[fe80::1%25en0]", true},
+		{"http://[2001:4860:4860::8888]", false},
 		{"http://google.com", false}, // resolves to public IPs
 		{"invalid-url", false},       // invalid format
 		{"", false},                  // empty string
