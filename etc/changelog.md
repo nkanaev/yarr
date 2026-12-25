@@ -1,4 +1,4 @@
-# upcoming
+# v3.0 (2026-12-24)
 
 - (new) UI cleanup and reorganisations
 - (new) two-column layout with expandable article rows
