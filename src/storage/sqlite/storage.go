@@ -23,7 +23,7 @@ type SQLiteStorage struct {
 
 func New(path string) (*SQLiteStorage, error) {
 	if pos := strings.IndexRune(path, '?'); pos == -1 {
-		params := "_journal=WAL&_sync=NORMAL&_busy_timeout=5000&cache=shared"
+		params := "_journal=WAL&_sync=NORMAL&_busy_timeout=5000&cache=shared&_txlock=immediate"
 		log.Printf("opening db with params: %s", params)
 		path = path + "?" + params
 	}
