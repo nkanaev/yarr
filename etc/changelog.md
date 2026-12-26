@@ -1,3 +1,7 @@
+# upcoming
+
+- (fix) SQLite database locks leaving items unsaved on refresh (thanks to @vovavili)
+
 # v3.0 (2026-12-24)
 
 - (new) UI cleanup and reorganisations
