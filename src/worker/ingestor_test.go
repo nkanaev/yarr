@@ -60,6 +60,34 @@ func TestAddFeedTitle(t *testing.T) {
 	}
 }
 
+func TestAddFeedCreateItemsFailure(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`<rss><channel><item><guid>1</guid></item></channel></rss>`))
+	}))
+	defer srv.Close()
+
+	db := &failOnceStorage{Storage: newTestDB(t)}
+	w := NewWorker(db, srv.Client())
+	result, err := w.AddFeed(t.Context(), db, server.FeedLink{URL: srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Feed == nil {
+		t.Fatal("expected a feed")
+	}
+	state, err := db.GetFeedState(result.Feed.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state == nil || state.LastError == "" {
+		t.Errorf("missing error after failed write: %+v", state)
+	}
+	state = refreshFeed(t, w, *result.Feed)
+	if n := db.CountItems(); n != 1 || state.LastError != "" {
+		t.Errorf("items after retry = %d, error = %q", n, state.LastError)
+	}
+}
+
 func TestAddFeedChoices(t *testing.T) {
 	db := newTestDB(t)
 	pageSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

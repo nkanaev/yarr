@@ -89,6 +89,32 @@ func TestUserAgentSetsAndOverwritesHeader(t *testing.T) {
 	}
 }
 
+func TestConditionalRequestsPreservesHeadersOnStoreGetError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/redirect" {
+			http.Redirect(w, r, "/feed", http.StatusFound)
+			return
+		}
+		w.Header().Set("ETag", `"v2"`)
+		w.Header().Set("Last-Modified", lmodFixture)
+	}))
+	defer srv.Close()
+
+	c := srv.Client()
+	store := &memoryStateStore{getErr: errors.New("store unavailable")}
+	c.Transport = ConditionalRequests(store)(c.Transport)
+	for _, path := range []string{"/feed", "/redirect"} {
+		res, err := c.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.Header.Get("ETag") != `"v2"` || res.Header.Get("Last-Modified") != lmodFixture {
+			t.Errorf("%s: unexpected response headers: %v", path, res.Header)
+		}
+	}
+}
+
 func TestConditionalRequestsReadsFromStore(t *testing.T) {
 	store := &memoryStateStore{state: State{ETag: "abc"}}
 
