@@ -63,7 +63,7 @@ export default function ColumnItemView({
     if (!item?.link || loadingReadability.value) return;
     const targetId = item.id;
     loadingReadability.value = true;
-    const [err, data] = await to(api.crawl(item.link));
+    const [err, data] = await to(api.items.crawl(item.id));
     if (itemIdRef.current !== targetId) return;
     loadingReadability.value = false;
     if (!readabilityEnabled.value) return;

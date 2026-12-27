@@ -10,8 +10,10 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nkanaev/yarr/src/assets"
 	"github.com/nkanaev/yarr/src/storage"
@@ -284,12 +286,26 @@ func newCrawlTestServer(t *testing.T, handler http.HandlerFunc) *Server {
 func crawlPage(t *testing.T, server *Server, pageURL, userAgent string) *httptest.ResponseRecorder {
 	t.Helper()
 
+	db := server.Storage.(*localStorage).storage
+	feed := db.CreateFeed(model.CreateFeedParams{
+		Title:    "test",
+		FeedLink: pageURL + "/feed.xml",
+	})
+	db.CreateItems([]model.Item{{
+		GUID:   "test",
+		FeedId: feed.Id,
+		Link:   pageURL,
+		Date:   time.Now(),
+	}})
+	items := db.ListItems(model.ItemFilter{}, 1, true, true)
+
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("GET", "/page?url="+url.QueryEscape(pageURL), nil)
+	request := httptest.NewRequest("GET", "/api/items/"+strconv.FormatInt(items[0].Id, 10)+"/crawl", nil)
+	request.SetPathValue("id", strconv.FormatInt(items[0].Id, 10))
 	if userAgent != "" {
 		request.Header.Set("User-Agent", userAgent)
 	}
-	server.handlePageCrawl(recorder, request)
+	server.handleItemCrawl(recorder, request)
 	return recorder
 }
 

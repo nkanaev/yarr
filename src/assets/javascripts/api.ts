@@ -135,6 +135,9 @@ export default {
     mark_read(query: ItemMarkQuery): Promise<Response> {
       return api("put", "./api/items", { query });
     },
+    crawl(itemId: number): Promise<CrawlResponse> {
+      return api("get", `./api/items/${itemId}/crawl`).then(json<CrawlResponse>);
+    },
   },
   settings: {
     get(): Promise<Settings> {
@@ -152,8 +155,5 @@ export default {
   },
   logout(): Promise<Response> {
     return api("post", "./logout");
-  },
-  crawl(url: string): Promise<CrawlResponse> {
-    return api("get", "./page", { query: { url } }).then(json<CrawlResponse>);
   },
 };

@@ -63,10 +63,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/feeds/{id}", secure(s.handleFeed))
 	mux.HandleFunc("/api/items", secure(s.handleItemList))
 	mux.HandleFunc("/api/items/{id}", secure(s.handleItem))
+	mux.HandleFunc("/api/items/{id}/crawl", secure(s.handleItemCrawl))
 	mux.HandleFunc("/api/settings", secure(s.handleSettings))
 	mux.HandleFunc("/opml/import", secure(s.handleOPMLImport))
 	mux.HandleFunc("/opml/export", secure(s.handleOPMLExport))
-	mux.HandleFunc("/page", secure(s.handlePageCrawl))
 	mux.HandleFunc("/logout", secure(s.handleLogout))
 
 	handler := middleware.Base(mux, s.BasePath)
@@ -489,8 +489,23 @@ func (s *Server) handleOPMLExport(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Server) handlePageCrawl(w http.ResponseWriter, r *http.Request) {
-	url := r.URL.Query().Get("url")
+func (s *Server) handleItemCrawl(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	item := s.db(r).GetItem(id)
+	if item == nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	url := item.Link
+	if !htmlutil.IsAPossibleLink(url) {
+		if feed := s.db(r).GetFeed(item.FeedId); feed != nil {
+			url = htmlutil.AbsoluteUrl(url, feed.Link)
+		}
+	}
 	url = silo.RedirectURL(url)
 
 	if content := silo.VideoIFrame(url); content != "" {
