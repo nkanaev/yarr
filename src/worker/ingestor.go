@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log"
 
 	"github.com/nkanaev/yarr/src/parser/opml"
 	"github.com/nkanaev/yarr/src/server"
@@ -48,8 +49,11 @@ func (w *Worker) AddFeed(ctx context.Context, store storage.Storage, link server
 		FeedLink: result.FeedLink,
 	})
 	items := ConvertItems(result.Feed.Items, *feed)
-	if len(items) > 0 {
-		store.CreateItems(items)
+	if len(items) > 0 && !store.CreateItems(items) {
+		params := model.UpdateFeedStateParams{LastError: new("failed to store articles")}
+		if _, err := store.UpdateFeedState(feed.Id, params); err != nil {
+			log.Printf("Failed to update feed state for %d: %s", feed.Id, err)
+		}
 	}
 	if feed.Icon == nil {
 		w.FindFeedFavicon(*feed)
