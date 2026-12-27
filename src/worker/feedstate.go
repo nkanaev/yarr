@@ -3,11 +3,9 @@ package worker
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/nkanaev/yarr/src/client"
 	"github.com/nkanaev/yarr/src/storage"
-	"github.com/nkanaev/yarr/src/storage/model"
 )
 
 type feedIDContextKey struct{}
@@ -48,18 +46,4 @@ func (s *feedStateStore) Get(ctx context.Context) (client.State, error) {
 		ETag:         state.HTTPEtag,
 		LastModified: state.HTTPLastModified,
 	}, nil
-}
-
-func (s *feedStateStore) Put(ctx context.Context, state client.State) error {
-	feedID, err := contextGetFeedID(ctx)
-	if err != nil {
-		return err
-	}
-	now := time.Now().UTC()
-	_, err = s.db.UpdateFeedState(feedID, model.UpdateFeedStateParams{
-		HTTPLastModified: &state.LastModified,
-		HTTPEtag:         &state.ETag,
-		LastRefreshed:    &now,
-	})
-	return err
 }

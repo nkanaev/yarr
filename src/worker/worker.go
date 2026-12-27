@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/nkanaev/yarr/src/client"
 	"github.com/nkanaev/yarr/src/storage"
 	"github.com/nkanaev/yarr/src/storage/model"
 )
@@ -101,11 +102,16 @@ func (w *Worker) RefreshFeeds() {
 	go w.refresher(feeds)
 }
 
-func (w *Worker) refresher(feeds []model.Feed) {
-	// w.db.ResetFeedErrors()
+type refreshResult struct {
+	feedID int64
+	items  []model.Item
+	state  *client.State
+	err    error
+}
 
+func (w *Worker) refresher(feeds []model.Feed) {
 	srcqueue := make(chan model.Feed, len(feeds))
-	dstqueue := make(chan []model.Item)
+	dstqueue := make(chan refreshResult)
 
 	for range NUM_WORKERS {
 		go w.worker(srcqueue, dstqueue)
@@ -115,9 +121,20 @@ func (w *Worker) refresher(feeds []model.Feed) {
 		srcqueue <- feed
 	}
 	for range feeds {
-		items := <-dstqueue
-		if len(items) > 0 {
-			w.db.CreateItems(items)
+		result := <-dstqueue
+		params := model.UpdateFeedStateParams{LastError: new("")}
+		switch {
+		case result.err != nil:
+			params.LastError = new(result.err.Error())
+		case len(result.items) > 0 && !w.db.CreateItems(result.items):
+			params.LastError = new("failed to store articles")
+		case result.state != nil:
+			params.HTTPEtag = &result.state.ETag
+			params.HTTPLastModified = &result.state.LastModified
+			params.LastRefreshed = new(time.Now().UTC())
+		}
+		if _, err := w.db.UpdateFeedState(result.feedID, params); err != nil {
+			log.Printf("Failed to update feed state for %d: %s", result.feedID, err)
 		}
 		w.pending.Add(-1)
 	}
@@ -127,19 +144,13 @@ func (w *Worker) refresher(feeds []model.Feed) {
 	log.Printf("Finished refreshing %d feeds", len(feeds))
 }
 
-func (w *Worker) worker(srcqueue <-chan model.Feed, dstqueue chan<- []model.Item) {
+func (w *Worker) worker(srcqueue <-chan model.Feed, dstqueue chan<- refreshResult) {
 	for feed := range srcqueue {
-		empty := ""
-		w.db.UpdateFeedState(feed.Id, model.UpdateFeedStateParams{LastError: &empty})
-
-		items, err := listItems(w.client, feed)
-		if err != nil {
-			errMsg := err.Error()
-			w.db.UpdateFeedState(feed.Id, model.UpdateFeedStateParams{LastError: &errMsg})
-		}
-		if len(items) > 0 && feed.Icon == nil {
+		result := refreshResult{feedID: feed.Id}
+		result.items, result.state, result.err = listItems(w.client, feed)
+		if len(result.items) > 0 && feed.Icon == nil {
 			w.FindFeedFavicon(feed)
 		}
-		dstqueue <- items
+		dstqueue <- result
 	}
 }

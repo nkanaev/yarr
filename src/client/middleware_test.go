@@ -8,39 +8,17 @@ import (
 	"testing"
 )
 
-const (
-	lmodFixture        = "Wed, 04 Mar 2026 05:06:07 GMT"
-	lmodFixtureUpdated = "Thu, 07 May 2026 08:09:10 GMT"
-)
+const lmodFixture = "Wed, 04 Mar 2026 05:06:07 GMT"
 
 type memoryStateStore struct {
 	state  State
 	getErr error
-	putErr error
 	gets   int
-	puts   int
 }
 
 func (s *memoryStateStore) Get(ctx context.Context) (State, error) {
 	s.gets++
 	return s.state, s.getErr
-}
-
-func (s *memoryStateStore) Put(ctx context.Context, state State) error {
-	s.puts++
-	s.state = state
-	return s.putErr
-}
-
-func statusResponder(status int, header http.Header) http.RoundTripper {
-	return stubRoundTripper(func(r *http.Request) (*http.Response, error) {
-		return &http.Response{
-			StatusCode: status,
-			Header:     header,
-			Body:       http.NoBody,
-			Request:    r,
-		}, nil
-	})
 }
 
 func validatorHeader(etag, lastModified string) http.Header {
@@ -112,6 +90,20 @@ func TestConditionalRequestsPreservesHeadersOnStoreGetError(t *testing.T) {
 		if res.Header.Get("ETag") != `"v2"` || res.Header.Get("Last-Modified") != lmodFixture {
 			t.Errorf("%s: unexpected response headers: %v", path, res.Header)
 		}
+		if got := ResponseState(res); got != nil {
+			t.Errorf("%s: state after read failure = %+v; want nil", path, got)
+		}
+	}
+
+	store.getErr = nil
+	res, err := c.Get(srv.URL + "/redirect")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	want := State{ETag: `"v2"`, LastModified: lmodFixture}
+	if got := ResponseState(res); got == nil || *got != want {
+		t.Errorf("state after retry = %+v; want %+v", got, want)
 	}
 }
 
@@ -141,23 +133,19 @@ func TestConditionalRequestsPassesHeaders(t *testing.T) {
 	}
 }
 
-func TestConditionalRequestsStoresHeaders(t *testing.T) {
-	t.Run("200 stores response validators", func(t *testing.T) {
-		store := &memoryStateStore{state: State{ETag: "old", LastModified: lmodFixtureUpdated}}
-		req, _ := http.NewRequest(http.MethodGet, "http://example.com/", nil)
-		res, err := ConditionalRequests(store)(statusResponder(http.StatusOK, validatorHeader("new-etag", lmodFixture))).
-			RoundTrip(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		res.Body.Close()
-		if store.puts != 1 {
-			t.Errorf("puts = %d; want 1", store.puts)
-		}
-		if want := (State{ETag: "new-etag", LastModified: lmodFixture}); store.state != want {
-			t.Errorf("stored state = %+v; want %+v, a 200 replaces the stored state", store.state, want)
-		}
-	})
+func TestResponseState(t *testing.T) {
+	resp := &http.Response{StatusCode: http.StatusOK, Header: validatorHeader("abc", lmodFixture)}
+	want := State{ETag: "abc", LastModified: lmodFixture}
+	if got := ResponseState(resp); got == nil || *got != want {
+		t.Errorf("state = %+v; want %+v", got, want)
+	}
+	resp.StatusCode = http.StatusNotModified
+	if got := ResponseState(resp); got != nil {
+		t.Errorf("state on 304 = %+v; want nil", got)
+	}
+	if got := ResponseState(&http.Response{StatusCode: http.StatusOK}); got != nil {
+		t.Errorf("state without validators = %+v; want nil", got)
+	}
 }
 
 func TestConditionalRequestsContinuesOnStoreGetError(t *testing.T) {
@@ -171,25 +159,5 @@ func TestConditionalRequestsContinuesOnStoreGetError(t *testing.T) {
 
 	if got := seen.Header.Get("If-None-Match"); got != "" {
 		t.Errorf("If-None-Match = %q; want empty on a store read failure", got)
-	}
-	if store.puts != 0 {
-		t.Errorf("puts = %d; want 0 when the read failed", store.puts)
-	}
-}
-
-func TestConditionalRequestsContinuesOnStorePutError(t *testing.T) {
-	store := &memoryStateStore{putErr: errors.New("store write failed")}
-	req, _ := http.NewRequest(http.MethodGet, "http://example.com/", nil)
-	res, err := ConditionalRequests(store)(statusResponder(http.StatusOK, validatorHeader("etag", ""))).
-		RoundTrip(req)
-	if err != nil {
-		t.Fatalf("err = %v; want the already-received response returned uncached", err)
-	}
-	res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		t.Errorf("StatusCode = %d; want %d", res.StatusCode, http.StatusOK)
-	}
-	if store.puts != 1 {
-		t.Errorf("puts = %d; want 1", store.puts)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/nkanaev/yarr/src/client"
 	"github.com/nkanaev/yarr/src/content/scraper"
 	"github.com/nkanaev/yarr/src/parser"
 	"github.com/nkanaev/yarr/src/storage/model"
@@ -165,35 +166,35 @@ func ConvertItems(items []parser.Item, feed model.Feed) []model.Item {
 	return result
 }
 
-func listItems(c *http.Client, f model.Feed) ([]model.Item, error) {
+func listItems(c *http.Client, f model.Feed) ([]model.Item, *client.State, error) {
 	ctx := contextSetFeedID(context.Background(), f.Id)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.FeedLink, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	res, err := c.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer res.Body.Close()
 
 	switch {
 	case res.StatusCode < 200 || res.StatusCode > 399:
 		if res.StatusCode == 404 {
-			return nil, fmt.Errorf("feed not found")
+			return nil, nil, fmt.Errorf("feed not found")
 		}
-		return nil, fmt.Errorf("status code %d", res.StatusCode)
+		return nil, nil, fmt.Errorf("status code %d", res.StatusCode)
 	case res.StatusCode == http.StatusNotModified:
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	feed, err := parser.ParseAndFix(http.MaxBytesReader(nil, res.Body, maxBodySize), f.FeedLink, getCharset(res))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return ConvertItems(feed.Items, f), nil
+	return ConvertItems(feed.Items, f), client.ResponseState(res), nil
 }
 
 func getCharset(res *http.Response) string {

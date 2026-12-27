@@ -30,8 +30,9 @@ type State struct {
 
 type StateStore interface {
 	Get(ctx context.Context) (State, error)
-	Put(ctx context.Context, state State) error
 }
+
+type stateReadFailedKey struct{}
 
 func ConditionalRequests(store StateStore) Middleware {
 	return func(next http.RoundTripper) http.RoundTripper {
@@ -43,7 +44,9 @@ func ConditionalRequests(store StateStore) Middleware {
 
 			state, err := store.Get(ctx)
 			if err != nil {
-				return next.RoundTrip(r)
+				// Fetch the feed, but don't replace validators we couldn't read.
+				ctx = context.WithValue(ctx, stateReadFailedKey{}, true)
+				return next.RoundTrip(r.WithContext(ctx))
 			}
 
 			if state.ETag != "" || state.LastModified != "" {
@@ -56,19 +59,22 @@ func ConditionalRequests(store StateStore) Middleware {
 				}
 			}
 
-			resp, err := next.RoundTrip(r)
-			if err != nil {
-				return nil, err
-			}
-
-			if resp.StatusCode == http.StatusOK {
-				etag := resp.Header.Get("ETag")
-				lmod := resp.Header.Get("Last-Modified")
-				if etag != "" || lmod != "" {
-					_ = store.Put(ctx, State{ETag: etag, LastModified: lmod})
-				}
-			}
-			return resp, nil
+			return next.RoundTrip(r)
 		})
 	}
+}
+
+func ResponseState(resp *http.Response) *State {
+	if resp.StatusCode != http.StatusOK {
+		return nil
+	}
+	if resp.Request != nil && resp.Request.Context().Value(stateReadFailedKey{}) != nil {
+		return nil
+	}
+	etag := resp.Header.Get("ETag")
+	lmod := resp.Header.Get("Last-Modified")
+	if etag == "" && lmod == "" {
+		return nil
+	}
+	return &State{ETag: etag, LastModified: lmod}
 }
